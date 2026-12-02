@@ -2,6 +2,7 @@ import 'package:curhatin/features/chatbot/pages/chatbot_page.dart';
 import 'package:curhatin/features/mood/pages/mood_tracker_page.dart';
 import 'package:curhatin/features/relaxation/pages/relaxation_page.dart';
 import 'package:curhatin/screens/dashboard.dart';
+import 'package:curhatin/widgets/curhatin_bottom_nav.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -110,7 +111,7 @@ void main() {
   );
 
   testWidgets(
-    'Klik Selengkapnya pada kartu mood membuka MoodTrackerPage',
+    'Klik Selengkapnya pada kartu mood membuka MoodTrackerPage dengan footer',
     (WidgetTester tester) async {
       await tester.pumpWidget(
         const MaterialApp(
@@ -122,11 +123,15 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(MoodTrackerPage), findsOneWidget);
+      final moodNav = tester.widget<CurhatinBottomNav>(
+        find.byType(CurhatinBottomNav),
+      );
+      expect(moodNav.activeIndex, equals(1));
     },
   );
 
   testWidgets(
-    'Klik Aktivitas pada footer membuka MoodTrackerPage',
+    'Footer tetap dipertahankan di Dashboard dan MoodTrackerPage serta navigasi bolak-balik berfungsi',
     (WidgetTester tester) async {
       await tester.pumpWidget(
         const MaterialApp(
@@ -134,10 +139,35 @@ void main() {
         ),
       );
 
+      expect(
+        tester
+            .widget<CurhatinBottomNav>(find.byType(CurhatinBottomNav))
+            .activeIndex,
+        equals(0),
+      );
+
       await tester.tap(find.text('Aktivitas'));
       await tester.pumpAndSettle();
 
       expect(find.byType(MoodTrackerPage), findsOneWidget);
+      expect(
+        tester
+            .widget<CurhatinBottomNav>(find.byType(CurhatinBottomNav))
+            .activeIndex,
+        equals(1),
+      );
+
+      await tester.tap(find.text('Beranda'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(DashboardPage), findsOneWidget);
+      expect(find.byType(MoodTrackerPage), findsNothing);
+      expect(
+        tester
+            .widget<CurhatinBottomNav>(find.byType(CurhatinBottomNav))
+            .activeIndex,
+        equals(0),
+      );
     },
   );
 }
