@@ -9,6 +9,7 @@ import '../features/mood/data/mood_repository.dart';
 import '../features/mood/models/mood_entry_model.dart';
 import '../features/mood/pages/mood_tracker_page.dart';
 import '../features/relaxation/pages/relaxation_page.dart';
+import '../widgets/curhatin_bottom_nav.dart';
 
 /// Halaman Dashboard (Beranda) yang tampil setelah login.
 class DashboardPage extends StatefulWidget {
@@ -204,7 +205,12 @@ class _DashboardPageState extends State<DashboardPage> {
           ),
         ],
       ),
-      bottomNavigationBar: _buildBottomNav(),
+      bottomNavigationBar: CurhatinBottomNav(
+        activeIndex: 0,
+        onHomeTap: () {},
+        onActivityTap: () => _open(const MoodTrackerPage()),
+        onProfileTap: () => _showSoon('Halaman profil'),
+      ),
     );
   }
 
@@ -515,69 +521,6 @@ class _DashboardPageState extends State<DashboardPage> {
             ),
           ),
         ],
-      ),
-    );
-  }
-
-  // ── BOTTOM NAV ─────────────────────────────────────────────────────
-  Widget _buildBottomNav() {
-    return SafeArea(
-      top: false,
-      child: Container(
-        margin: const EdgeInsets.fromLTRB(16, 0, 16, 10),
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(28),
-          boxShadow: [
-            BoxShadow(
-              color: const Color(0xFF4A90D9).withValues(alpha: 0.18),
-              blurRadius: 16,
-              offset: const Offset(0, 4),
-            ),
-          ],
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceAround,
-          children: [
-            _navItem(Icons.home_rounded, 'Beranda', true, () {}),
-            _navItem(Icons.history_rounded, 'Aktivitas', false,
-                () => _open(const MoodTrackerPage())),
-            _navItem(Icons.person_outline_rounded, 'Profil', false,
-                () => _showSoon('Halaman profil')),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _navItem(
-      IconData icon, String label, bool active, VoidCallback onTap) {
-    return GestureDetector(
-      onTap: onTap,
-      behavior: HitTestBehavior.opaque,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 180),
-        padding: EdgeInsets.symmetric(horizontal: active ? 18 : 12, vertical: 8),
-        decoration: BoxDecoration(
-          color: active ? const Color(0xFFE3EEFF) : Colors.transparent,
-          borderRadius: BorderRadius.circular(22),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, color: active ? _blue : _grey, size: 22),
-            const SizedBox(width: 6),
-            Text(
-              label,
-              style: TextStyle(
-                color: active ? _blue : _grey,
-                fontSize: 12,
-                fontWeight: active ? FontWeight.w700 : FontWeight.w500,
-              ),
-            ),
-          ],
-        ),
       ),
     );
   }
