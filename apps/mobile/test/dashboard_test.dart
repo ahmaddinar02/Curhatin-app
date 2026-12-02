@@ -1,4 +1,5 @@
 import 'package:curhatin/features/chatbot/pages/chatbot_page.dart';
+import 'package:curhatin/features/mood/pages/mood_tracker_page.dart';
 import 'package:curhatin/features/relaxation/pages/relaxation_page.dart';
 import 'package:curhatin/screens/dashboard.dart';
 import 'package:flutter/material.dart';
@@ -90,6 +91,23 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(ChatbotPage), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'Klik Kalender pada kartu mood membuka MoodTrackerPage',
+    (WidgetTester tester) async {
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: DashboardPage(),
+        ),
+      );
+
+      await tester.tap(find.text('Kalender'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(MoodTrackerPage), findsOneWidget);
+      expect(find.text('Mood Tracker'), findsOneWidget);
     },
   );
 }

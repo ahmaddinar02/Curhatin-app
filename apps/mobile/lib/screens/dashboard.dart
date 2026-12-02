@@ -5,6 +5,9 @@ import '../features/chatbot/pages/chatbot_page.dart';
 import '../features/forum/pages/create_discussion_page.dart';
 import '../features/forum/pages/forum_page.dart';
 import '../features/journal/journal_page_screens.dart';
+import '../features/mood/data/mood_repository.dart';
+import '../features/mood/models/mood_entry_model.dart';
+import '../features/mood/pages/mood_tracker_page.dart';
 import '../features/relaxation/pages/relaxation_page.dart';
 
 /// Halaman Dashboard (Beranda) yang tampil setelah login.
@@ -29,6 +32,29 @@ class _DashboardPageState extends State<DashboardPage> {
   static const Color _bg = Color(0xFFD9EAFD);
 
   int? _selectedMood;
+
+  @override
+  void initState() {
+    super.initState();
+    _syncMoodFromRepo();
+    MoodRepository.instance.addListener(_syncMoodFromRepo);
+  }
+
+  @override
+  void dispose() {
+    MoodRepository.instance.removeListener(_syncMoodFromRepo);
+    super.dispose();
+  }
+
+  void _syncMoodFromRepo() {
+    final entry = MoodRepository.instance.getEntry(DateTime.now());
+    final nextMood = entry?.level.index;
+    if (nextMood != _selectedMood && mounted) {
+      setState(() => _selectedMood = nextMood);
+    } else {
+      _selectedMood = nextMood;
+    }
+  }
 
   static const List<_Mood> _moods = [
     _Mood('Sangat\nBuruk', Icons.sentiment_very_dissatisfied_rounded,
@@ -73,6 +99,10 @@ class _DashboardPageState extends State<DashboardPage> {
   }
 
   void _selectMood(int index) {
+    MoodRepository.instance.saveEntry(
+      date: DateTime.now(),
+      level: MoodLevel.fromDashboardIndex(index),
+    );
     setState(() => _selectedMood = index);
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
@@ -273,10 +303,20 @@ class _DashboardPageState extends State<DashboardPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'Bagaimana perasaan anda hari ini?',
-            style: TextStyle(
-                color: _navy, fontSize: 13, fontWeight: FontWeight.w700),
+          Row(
+            children: [
+              const Expanded(
+                child: Text(
+                  'Bagaimana perasaan anda hari ini?',
+                  style: TextStyle(
+                      color: _navy, fontSize: 13, fontWeight: FontWeight.w700),
+                ),
+              ),
+              GestureDetector(
+                onTap: () => _open(const MoodTrackerPage()),
+                child: _actionLink('Kalender'),
+              ),
+            ],
           ),
           const SizedBox(height: 10),
           Row(
