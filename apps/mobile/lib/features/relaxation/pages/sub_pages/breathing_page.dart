@@ -2,13 +2,21 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../theme/relaxation_theme.dart';
-import '../../data/dummy_relaxation_data.dart';
-import '../../models/relaxation_content_model.dart';
+import '../../widgets/breathing_complete_view.dart';
+import 'story_reading_page.dart';
 
-enum _BreathPhase { inhale, hold, exhale, idle }
+enum _BreathPhase { idle, inhale, hold, exhale }
 
+/// Halaman latihan pernapasan Pojok Relaksasi.
 class BreathingPage extends StatefulWidget {
-  const BreathingPage({super.key});
+  final Duration tickDuration;
+  final int? overrideTotalSeconds;
+
+  const BreathingPage({
+    super.key,
+    this.tickDuration = const Duration(seconds: 1),
+    this.overrideTotalSeconds,
+  });
 
   @override
   State<BreathingPage> createState() => _BreathingPageState();
@@ -16,25 +24,35 @@ class BreathingPage extends StatefulWidget {
 
 class _BreathingPageState extends State<BreathingPage>
     with SingleTickerProviderStateMixin {
-  int _selectedIndex = 0;
+  static const int _inhaleSeconds = 4;
+  static const int _holdSeconds = 4;
+  static const int _exhaleSeconds = 4;
+  static const List<int> _durationOptions = [1, 3, 5];
+  static const Color _navyDeep = Color(0xFF002677);
+
+  int _selectedMinutes = 1;
   _BreathPhase _phase = _BreathPhase.idle;
-  int _countdown = 0;
-  int _roundsLeft = 0;
+  bool _isRunning = false;
+  bool _isCompleted = false;
+  int _phaseSecondsLeft = _inhaleSeconds;
+  int _sessionSecondsRemaining = 60;
+  int _elapsedSeconds = 0;
+  int _completedCycles = 0;
+
   Timer? _timer;
   late AnimationController _animController;
   late Animation<double> _scaleAnim;
 
-  BreathingExercise get _current =>
-      DummyRelaxationData.breathingExercises[_selectedIndex];
-
   @override
   void initState() {
     super.initState();
+    _sessionSecondsRemaining =
+        widget.overrideTotalSeconds ?? (_selectedMinutes * 60);
     _animController = AnimationController(
       vsync: this,
-      duration: const Duration(seconds: 4),
+      duration: widget.tickDuration * _inhaleSeconds,
     );
-    _scaleAnim = Tween<double>(begin: 0.8, end: 1.3).animate(
+    _scaleAnim = Tween<double>(begin: 0.90, end: 1.08).animate(
       CurvedAnimation(parent: _animController, curve: Curves.easeInOut),
     );
   }
@@ -47,8 +65,79 @@ class _BreathingPageState extends State<BreathingPage>
   }
 
   void _startSession() {
-    _roundsLeft = _current.rounds;
-    _runPhase(_BreathPhase.inhale, _current.inhaleSeconds);
+    _timer?.cancel();
+    setState(() {
+      _isRunning = true;
+      _isCompleted = false;
+      _phase = _BreathPhase.inhale;
+      _phaseSecondsLeft = _inhaleSeconds;
+      _sessionSecondsRemaining =
+          widget.overrideTotalSeconds ?? (_selectedMinutes * 60);
+      _elapsedSeconds = 0;
+      _completedCycles = 0;
+    });
+
+    _animController.duration = widget.tickDuration * _inhaleSeconds;
+    _animController.forward(from: 0);
+
+    _timer = Timer.periodic(widget.tickDuration, (_) {
+      if (!mounted) return;
+      _onTick();
+    });
+  }
+
+  void _onTick() {
+    setState(() {
+      _elapsedSeconds++;
+      _sessionSecondsRemaining--;
+      _phaseSecondsLeft--;
+
+      if (_phaseSecondsLeft <= 0 && _phase == _BreathPhase.exhale) {
+        _completedCycles++;
+      }
+
+      if (_sessionSecondsRemaining <= 0) {
+        _completeSession();
+        return;
+      }
+
+      if (_phaseSecondsLeft <= 0) {
+        _advancePhase();
+      }
+    });
+  }
+
+  void _advancePhase() {
+    switch (_phase) {
+      case _BreathPhase.idle:
+      case _BreathPhase.exhale:
+        _phase = _BreathPhase.inhale;
+        _phaseSecondsLeft = _inhaleSeconds;
+        _animController.duration = widget.tickDuration * _inhaleSeconds;
+        _animController.forward(from: 0);
+        break;
+      case _BreathPhase.inhale:
+        _phase = _BreathPhase.hold;
+        _phaseSecondsLeft = _holdSeconds;
+        _animController.stop();
+        break;
+      case _BreathPhase.hold:
+        _phase = _BreathPhase.exhale;
+        _phaseSecondsLeft = _exhaleSeconds;
+        _animController.duration = widget.tickDuration * _exhaleSeconds;
+        _animController.reverse(from: 1);
+        break;
+    }
+  }
+
+  void _completeSession() {
+    _timer?.cancel();
+    _animController.stop();
+    _isRunning = false;
+    _isCompleted = true;
+    if (_completedCycles == 0) {
+      _completedCycles = 1;
+    }
   }
 
   void _stopSession() {
@@ -56,321 +145,426 @@ class _BreathingPageState extends State<BreathingPage>
     _animController.stop();
     _animController.reset();
     setState(() {
+      _isRunning = false;
       _phase = _BreathPhase.idle;
-      _countdown = 0;
-      _roundsLeft = 0;
+      _phaseSecondsLeft = _inhaleSeconds;
+      _sessionSecondsRemaining =
+          widget.overrideTotalSeconds ?? (_selectedMinutes * 60);
     });
   }
 
-  void _runPhase(_BreathPhase phase, int seconds) {
-    if (!mounted) return;
+  void _selectDuration(int minutes) {
+    if (_isRunning) {
+      _stopSession();
+    }
     setState(() {
-      _phase = phase;
-      _countdown = seconds;
+      _selectedMinutes = minutes;
+      _sessionSecondsRemaining =
+          widget.overrideTotalSeconds ?? (_selectedMinutes * 60);
     });
-
-    if (phase == _BreathPhase.inhale) {
-      _animController.duration = Duration(seconds: seconds);
-      _animController.forward(from: 0);
-    } else if (phase == _BreathPhase.exhale) {
-      _animController.duration = Duration(seconds: seconds);
-      _animController.reverse(from: 1);
-    }
-
-    _timer?.cancel();
-    _timer = Timer.periodic(const Duration(seconds: 1), (t) {
-      if (!mounted) {
-        t.cancel();
-        return;
-      }
-      setState(() => _countdown--);
-      if (_countdown <= 0) {
-        t.cancel();
-        _nextPhase(phase);
-      }
-    });
-  }
-
-  void _nextPhase(_BreathPhase current) {
-    switch (current) {
-      case _BreathPhase.inhale:
-        if (_current.holdSeconds > 0) {
-          _runPhase(_BreathPhase.hold, _current.holdSeconds);
-        } else {
-          _runPhase(_BreathPhase.exhale, _current.exhaleSeconds);
-        }
-        break;
-      case _BreathPhase.hold:
-        _runPhase(_BreathPhase.exhale, _current.exhaleSeconds);
-        break;
-      case _BreathPhase.exhale:
-        setState(() => _roundsLeft--);
-        if (_roundsLeft > 0) {
-          _runPhase(_BreathPhase.inhale, _current.inhaleSeconds);
-        } else {
-          _stopSession();
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text('Latihan selesai! Kamu luar biasa 🌬️'),
-              duration: Duration(seconds: 3),
-            ),
-          );
-        }
-        break;
-      case _BreathPhase.idle:
-        break;
-    }
   }
 
   String get _phaseLabel {
     switch (_phase) {
+      case _BreathPhase.idle:
       case _BreathPhase.inhale:
         return 'Tarik Napas';
       case _BreathPhase.hold:
         return 'Tahan';
       case _BreathPhase.exhale:
         return 'Hembuskan';
-      case _BreathPhase.idle:
-        return 'Siap?';
     }
   }
 
   @override
   Widget build(BuildContext context) {
-    final exercises = DummyRelaxationData.breathingExercises;
-
-    return Scaffold(
-      backgroundColor: RelaxationColors.background,
-      appBar: _buildAppBar(context),
-      body: SingleChildScrollView(
-        child: Column(
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.dark,
+      child: Scaffold(
+        backgroundColor: RelaxationColors.heroGradientTop,
+        body: Stack(
           children: [
-            // Tabs teknik
-            SizedBox(
-              height: 48,
-              child: ListView.separated(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                scrollDirection: Axis.horizontal,
-                itemCount: exercises.length,
-                separatorBuilder: (_, _) => const SizedBox(width: 8),
-                itemBuilder: (_, i) {
-                  final sel = i == _selectedIndex;
-                  return GestureDetector(
-                    onTap: () {
-                      _stopSession();
-                      setState(() => _selectedIndex = i);
-                    },
-                    child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 200),
-                      padding: const EdgeInsets.symmetric(horizontal: 14),
-                      decoration: BoxDecoration(
-                        color: sel
-                            ? RelaxationColors.primary
-                            : RelaxationColors.surfaceWhite,
-                        borderRadius: BorderRadius.circular(20),
-                        border: Border.all(
-                          color: sel
-                              ? RelaxationColors.primary
-                              : RelaxationColors.divider,
-                        ),
-                      ),
-                      child: Center(
-                        child: Text(
-                          exercises[i].title,
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                            color:
-                                sel ? Colors.white : RelaxationColors.textSecondary,
-                          ),
-                        ),
-                      ),
+            Positioned.fill(
+              child: Image.asset(
+                'assets/image/Background_1.png',
+                fit: BoxFit.cover,
+                errorBuilder: (_, _, _) => const DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        RelaxationColors.heroGradientTop,
+                        RelaxationColors.heroGradientBottom,
+                      ],
                     ),
-                  );
-                },
-              ),
-            ),
-
-            // Deskripsi
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-              child: Text(_current.description,
-                  style: RelaxationTextStyles.cardDescription
-                      .copyWith(fontSize: 13),
-                  textAlign: TextAlign.center),
-            ),
-
-            const SizedBox(height: 16),
-
-            // Lingkaran animasi napas
-            ScaleTransition(
-              scale: _scaleAnim,
-              child: Container(
-                width: 180,
-                height: 180,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: RadialGradient(
-                    colors: [
-                      RelaxationColors.primaryLight.withValues(alpha: 0.6),
-                      RelaxationColors.primary.withValues(alpha: 0.2),
-                    ],
                   ),
-                  border:
-                      Border.all(color: RelaxationColors.primary, width: 2),
-                ),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Text(
-                      _phaseLabel,
-                      style: const TextStyle(
-                        color: RelaxationColors.primaryDark,
-                        fontWeight: FontWeight.w700,
-                        fontSize: 18,
-                      ),
-                    ),
-                    if (_phase != _BreathPhase.idle) ...[
-                      const SizedBox(height: 6),
-                      Text(
-                        '$_countdown',
-                        style: const TextStyle(
-                          color: RelaxationColors.primary,
-                          fontWeight: FontWeight.w900,
-                          fontSize: 36,
-                        ),
-                      ),
-                    ] else
-                      const Text('🌬️', style: TextStyle(fontSize: 36)),
-                  ],
                 ),
               ),
             ),
-
-            const SizedBox(height: 20),
-
-            // Ronde tersisa
-            if (_phase != _BreathPhase.idle)
-              Text(
-                'Sisa: $_roundsLeft / ${_current.rounds} putaran',
-                style: RelaxationTextStyles.cardDescription,
-              ),
-
-            // Pola pernapasan
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 16),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                children: [
-                  _buildRhythmBox('Hirup', '${_current.inhaleSeconds}s',
-                      RelaxationColors.breathing),
-                  if (_current.holdSeconds > 0)
-                    _buildRhythmBox('Tahan', '${_current.holdSeconds}s',
-                        RelaxationColors.meditation),
-                  _buildRhythmBox('Hembuskan', '${_current.exhaleSeconds}s',
-                      RelaxationColors.music),
+            SafeArea(
+              bottom: false,
+              child: CustomScrollView(
+                slivers: [
+                  SliverToBoxAdapter(child: _buildTopBar(context)),
+                  SliverFillRemaining(
+                    hasScrollBody: false,
+                    child: Container(
+                      width: double.infinity,
+                      margin: const EdgeInsets.only(top: 12),
+                      decoration: const BoxDecoration(
+                        color: RelaxationColors.surfaceWhite,
+                        borderRadius: BorderRadius.vertical(
+                          top: Radius.circular(32),
+                        ),
+                      ),
+                      child: _isCompleted
+                          ? BreathingCompleteView(
+                              elapsedSeconds: _elapsedSeconds,
+                              completedCycles: _completedCycles,
+                              streakDays: 4,
+                              onOpenStoryRoom: () {
+                                Navigator.of(context).pushReplacement(
+                                  MaterialPageRoute(
+                                    builder: (_) =>
+                                        const StoryReadingPage(isStory: true),
+                                  ),
+                                );
+                              },
+                              onFinish: () => Navigator.maybePop(context),
+                            )
+                          : _buildExerciseBody(),
+                    ),
+                  ),
                 ],
               ),
             ),
-
-            // Tombol mulai/stop
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: SizedBox(
-                width: double.infinity,
-                height: 52,
-                child: ElevatedButton.icon(
-                  onPressed: _phase == _BreathPhase.idle
-                      ? _startSession
-                      : _stopSession,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: _phase == _BreathPhase.idle
-                        ? RelaxationColors.primary
-                        : const Color(0xFFEF4444),
-                    foregroundColor: Colors.white,
-                    shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14)),
-                    elevation: 0,
-                  ),
-                  icon: Icon(
-                    _phase == _BreathPhase.idle
-                        ? Icons.play_arrow_rounded
-                        : Icons.stop_rounded,
-                    size: 22,
-                  ),
-                  label: Text(
-                    _phase == _BreathPhase.idle
-                        ? 'Mulai Latihan (${_current.rounds}x putaran)'
-                        : 'Hentikan',
-                    style: const TextStyle(
-                        fontWeight: FontWeight.w700, fontSize: 15),
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(height: 32),
           ],
         ),
       ),
     );
   }
 
-  Widget _buildRhythmBox(String label, String value, Color color) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-      decoration: BoxDecoration(
-        color: color,
-        borderRadius: BorderRadius.circular(12),
-      ),
-      child: Column(
+  Widget _buildTopBar(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 4),
+      child: Row(
         children: [
-          Text(value,
-              style: const TextStyle(
-                  fontWeight: FontWeight.w800,
+          GestureDetector(
+            onTap: () => Navigator.maybePop(context),
+            child: Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(
+                color: RelaxationColors.surfaceWhite,
+                shape: BoxShape.circle,
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.08),
+                    blurRadius: 8,
+                    offset: const Offset(0, 2),
+                  ),
+                ],
+              ),
+              child: const Icon(
+                Icons.arrow_back_ios_new_rounded,
+                color: RelaxationColors.navy,
+                size: 18,
+              ),
+            ),
+          ),
+          const SizedBox(width: 14),
+          const Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Pernapasan',
+                style: TextStyle(
+                  fontFamily: 'Poppins',
                   fontSize: 18,
-                  color: RelaxationColors.primaryDark)),
-          const SizedBox(height: 2),
-          Text(label, style: RelaxationTextStyles.caption),
+                  fontWeight: FontWeight.w800,
+                  color: RelaxationColors.navy,
+                ),
+              ),
+              Text(
+                'POJOK RELAKSASI',
+                style: TextStyle(
+                  fontFamily: 'Poppins',
+                  fontSize: 10,
+                  fontWeight: FontWeight.w600,
+                  color: Color(0xFF476496),
+                  letterSpacing: 0.6,
+                ),
+              ),
+            ],
+          ),
         ],
       ),
     );
   }
 
-  PreferredSizeWidget _buildAppBar(BuildContext context) {
-    return AppBar(
-      backgroundColor: RelaxationColors.surfaceWhite,
-      elevation: 0,
-      surfaceTintColor: Colors.transparent,
-      systemOverlayStyle: SystemUiOverlayStyle.dark,
-      leading: Padding(
-        padding: const EdgeInsets.only(left: 12),
-        child: GestureDetector(
-          onTap: () => Navigator.of(context).pop(),
-          child: Container(
-            width: 40,
-            height: 40,
-            decoration: BoxDecoration(
+  Widget _buildExerciseBody() {
+    final formattedSeconds =
+        '00:${_phaseSecondsLeft.clamp(0, 99).toString().padLeft(2, '0')}';
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 22, 20, 28),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          _buildHeaderBanner(),
+          const SizedBox(height: 24),
+          _buildBreathingCircle(formattedSeconds),
+          const SizedBox(height: 22),
+          _buildPhaseIndicatorPill(),
+          const SizedBox(height: 18),
+          _buildDurationChips(),
+          const SizedBox(height: 24),
+          _buildActionButton(),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildHeaderBanner() {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFFD9F0FF), Color(0xFFF3FAFF)],
+        ),
+        borderRadius: BorderRadius.circular(18),
+      ),
+      child: Row(
+        children: [
+          const Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'PERNAPASAN',
+                  style: TextStyle(
+                    fontFamily: 'Poppins',
+                    fontSize: 18,
+                    fontWeight: FontWeight.w800,
+                    color: RelaxationColors.navy,
+                  ),
+                ),
+                SizedBox(height: 4),
+                Text(
+                  'Mengatur fokus melalui pernapasan',
+                  style: TextStyle(
+                    fontFamily: 'Poppins',
+                    fontSize: 11.5,
+                    color: Color(0xFF64748B),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 10),
+          SizedBox(
+            width: 78,
+            height: 78,
+            child: Image.asset(
+              'assets/image/maskot pernapasan.png',
+              fit: BoxFit.contain,
+              errorBuilder: (_, _, _) => const Icon(
+                Icons.self_improvement_rounded,
+                size: 46,
+                color: RelaxationColors.navy,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildBreathingCircle(String formattedSeconds) {
+    return SizedBox(
+      width: 248,
+      height: 248,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          ScaleTransition(
+            scale: _scaleAnim,
+            child: Container(
+              width: 224,
+              height: 224,
+              decoration: const BoxDecoration(
+                color: Color(0xFFE7F5FF),
+                shape: BoxShape.circle,
+              ),
+              child: Center(
+                child: Container(
+                  width: 184,
+                  height: 184,
+                  decoration: const BoxDecoration(
+                    color: Color(0xFFCBE9FF),
+                    shape: BoxShape.circle,
+                  ),
+                ),
+              ),
+            ),
+          ),
+          Container(
+            width: 144,
+            height: 144,
+            decoration: const BoxDecoration(
               color: Colors.white,
               shape: BoxShape.circle,
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.08),
-                  blurRadius: 8,
-                  offset: const Offset(0, 2),
+                  color: Color(0x140B256B),
+                  blurRadius: 16,
+                  offset: Offset(0, 6),
                 ),
               ],
             ),
-            child: const Icon(Icons.arrow_back_ios_new_rounded,
-                color: RelaxationColors.primary, size: 18),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Text(
+                  _phaseLabel,
+                  style: const TextStyle(
+                    fontFamily: 'Poppins',
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                    color: RelaxationColors.navy,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  formattedSeconds,
+                  style: const TextStyle(
+                    fontFamily: 'Poppins',
+                    fontSize: 30,
+                    fontWeight: FontWeight.w800,
+                    color: _navyDeep,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildPhaseIndicatorPill() {
+    final isInhale =
+        _phase == _BreathPhase.idle || _phase == _BreathPhase.inhale;
+    final isHold = _phase == _BreathPhase.hold;
+    final isExhale = _phase == _BreathPhase.exhale;
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF3F5F9),
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          _phaseLabelItem('Tarik', isInhale),
+          _phaseDot(),
+          _phaseLabelItem('Tahan', isHold),
+          _phaseDot(),
+          _phaseLabelItem('Hembuskan', isExhale),
+        ],
+      ),
+    );
+  }
+
+  Widget _phaseLabelItem(String label, bool active) {
+    return Text(
+      label,
+      style: TextStyle(
+        fontFamily: 'Poppins',
+        fontSize: 12,
+        fontWeight: active ? FontWeight.w700 : FontWeight.w500,
+        color: active ? RelaxationColors.navy : const Color(0xFF64748B),
+      ),
+    );
+  }
+
+  Widget _phaseDot() {
+    return Container(
+      width: 4,
+      height: 4,
+      margin: const EdgeInsets.symmetric(horizontal: 10),
+      decoration: const BoxDecoration(
+        color: Color(0xFFCBD5E1),
+        shape: BoxShape.circle,
+      ),
+    );
+  }
+
+  Widget _buildDurationChips() {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: _durationOptions.map((minutes) {
+        final selected = _selectedMinutes == minutes;
+        return Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 5),
+          child: GestureDetector(
+            onTap: () => _selectDuration(minutes),
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 180),
+              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
+              decoration: BoxDecoration(
+                color: selected
+                    ? const Color(0xFFB5E3FF)
+                    : const Color(0xFFF3F5F9),
+                borderRadius: BorderRadius.circular(18),
+              ),
+              child: Text(
+                '$minutes mnt',
+                style: TextStyle(
+                  fontFamily: 'Poppins',
+                  fontSize: 12,
+                  fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+                  color:
+                      selected ? RelaxationColors.navy : const Color(0xFF475569),
+                ),
+              ),
+            ),
+          ),
+        );
+      }).toList(),
+    );
+  }
+
+  Widget _buildActionButton() {
+    return SizedBox(
+      width: double.infinity,
+      height: 52,
+      child: ElevatedButton.icon(
+        onPressed: _isRunning ? _stopSession : _startSession,
+        style: ElevatedButton.styleFrom(
+          backgroundColor: _navyDeep,
+          foregroundColor: Colors.white,
+          elevation: 0,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(28),
           ),
         ),
-      ),
-      title: const Text('PERNAPASAN', style: RelaxationTextStyles.appBarTitle),
-      centerTitle: true,
-      bottom: PreferredSize(
-        preferredSize: const Size.fromHeight(1),
-        child: Divider(height: 1, color: RelaxationColors.divider),
+        icon: Icon(
+          _isRunning ? Icons.stop_rounded : Icons.play_arrow_outlined,
+          size: 20,
+        ),
+        label: Text(
+          _isRunning ? 'Hentikan Latihan' : 'Mulai Latihan',
+          style: const TextStyle(
+            fontFamily: 'Poppins',
+            fontSize: 15,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
       ),
     );
   }
