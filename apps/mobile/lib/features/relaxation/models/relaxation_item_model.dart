@@ -6,7 +6,12 @@ class RelaxationItem {
   final String title;
   final String description;
   final String duration;
-  final String illustrationEmoji; // placeholder sampai ada aset gambar
+
+  /// Ilustrasi maskot yang tampil di kartu menu.
+  final String imageAsset;
+
+  /// Cadangan bila gambar gagal dimuat.
+  final String illustrationEmoji;
 
   const RelaxationItem({
     required this.id,
@@ -14,6 +19,7 @@ class RelaxationItem {
     required this.title,
     required this.description,
     required this.duration,
+    required this.imageAsset,
     required this.illustrationEmoji,
   });
 }
