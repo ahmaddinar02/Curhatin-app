@@ -2,6 +2,7 @@ import 'package:curhatin/features/mood/data/mood_repository.dart';
 import 'package:curhatin/features/mood/pages/mood_tracker_page.dart';
 import 'package:curhatin/features/mood/widgets/mood_monthly_calendar_card.dart';
 import 'package:curhatin/features/mood/widgets/mood_weekly_calendar_card.dart';
+import 'package:curhatin/widgets/curhatin_bottom_nav.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -115,6 +116,32 @@ void main() {
       await tester.tap(find.byIcon(Icons.chevron_left_rounded));
       await tester.pumpAndSettle();
       expect(find.text('September 2026'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'MoodTrackerPage menampilkan footer dengan tab Aktivitas aktif',
+    (WidgetTester tester) async {
+      final fixedNow = DateTime(2026, 10, 24);
+      final repo = MoodRepository.forTest(referenceDate: fixedNow);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: MoodTrackerPage(
+            repository: repo,
+            initialDate: fixedNow,
+          ),
+        ),
+      );
+
+      final bottomNavFinder = find.byType(CurhatinBottomNav);
+      expect(bottomNavFinder, findsOneWidget);
+
+      final bottomNav = tester.widget<CurhatinBottomNav>(bottomNavFinder);
+      expect(bottomNav.activeIndex, equals(1));
+      expect(find.text('Beranda'), findsOneWidget);
+      expect(find.text('Aktivitas'), findsOneWidget);
+      expect(find.text('Profil'), findsOneWidget);
     },
   );
 }
