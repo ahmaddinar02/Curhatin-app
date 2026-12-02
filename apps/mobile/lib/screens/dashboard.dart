@@ -12,12 +12,12 @@ import '../features/relaxation/pages/relaxation_page.dart';
 
 /// Halaman Dashboard (Beranda) yang tampil setelah login.
 class DashboardPage extends StatefulWidget {
-  /// Ubah default menjadi `true` ketika desain Pojok Relaksasi sudah final.
+  /// Parameter opsional untuk menonaktifkan Pojok Relaksasi bila diperlukan.
   final bool isRelaxationEnabled;
 
   const DashboardPage({
     super.key,
-    this.isRelaxationEnabled = false,
+    this.isRelaxationEnabled = true,
   });
 
   @override
@@ -127,7 +127,7 @@ class _DashboardPageState extends State<DashboardPage> {
         children: [
           Positioned.fill(
             child: Image.asset(
-              'assets/image/bg_bubble.jpg',
+              'assets/image/Background_2.png',
               fit: BoxFit.cover,
               errorBuilder: (_, _, _) => const DecoratedBox(
                 decoration: BoxDecoration(
@@ -174,6 +174,7 @@ class _DashboardPageState extends State<DashboardPage> {
                       children: [
                         Expanded(
                           child: _buildSmallCard(
+                            imageAsset: 'assets/image/maskot 9.png',
                             icon: Icons.menu_book_rounded,
                             title: 'Jurnal Digital',
                             subtitle: 'Tulis apa yang kamu rasakan hari ini.',
@@ -184,7 +185,7 @@ class _DashboardPageState extends State<DashboardPage> {
                         const SizedBox(width: 12),
                         Expanded(
                           child: _buildSmallCard(
-                            imageAsset: 'assets/images/chatbot_logo.png',
+                            imageAsset: 'assets/image/maskot 8.png',
                             icon: Icons.smart_toy_outlined,
                             title: 'Ngobrol dengan Athena...',
                             subtitle: 'Curhatin apa yang ada di pikiranmu.',
@@ -303,20 +304,10 @@ class _DashboardPageState extends State<DashboardPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              const Expanded(
-                child: Text(
-                  'Bagaimana perasaan anda hari ini?',
-                  style: TextStyle(
-                      color: _navy, fontSize: 13, fontWeight: FontWeight.w700),
-                ),
-              ),
-              GestureDetector(
-                onTap: () => _open(const MoodTrackerPage()),
-                child: _actionLink('Kalender'),
-              ),
-            ],
+          const Text(
+            'Bagaimana perasaan anda hari ini?',
+            style: TextStyle(
+                color: _navy, fontSize: 13, fontWeight: FontWeight.w700),
           ),
           const SizedBox(height: 10),
           Row(
@@ -371,6 +362,14 @@ class _DashboardPageState extends State<DashboardPage> {
                 ),
               );
             }),
+          ),
+          const SizedBox(height: 4),
+          Align(
+            alignment: Alignment.centerRight,
+            child: GestureDetector(
+              onTap: () => _open(const MoodTrackerPage()),
+              child: _actionLink('Selengkapnya'),
+            ),
           ),
         ],
       ),
@@ -433,16 +432,16 @@ class _DashboardPageState extends State<DashboardPage> {
           children: [
             if (imageAsset != null)
               SizedBox(
-                width: 40,
-                height: 40,
+                width: 46,
+                height: 46,
                 child: Image.asset(
                   imageAsset,
                   fit: BoxFit.contain,
-                  errorBuilder: (_, _, _) => _iconBadge(icon, 40),
+                  errorBuilder: (_, _, _) => _iconBadge(icon, 46),
                 ),
               )
             else
-              _iconBadge(icon, 40),
+              _iconBadge(icon, 46),
             const SizedBox(height: 8),
             Text(title,
                 maxLines: 2,
@@ -496,107 +495,24 @@ class _DashboardPageState extends State<DashboardPage> {
               ],
             ),
           ),
-          const SizedBox(height: 12),
-          GestureDetector(
-            onTap: () => _open(const ForumPage()),
-            child: Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: const Color(0xFFF3F7FF),
-                borderRadius: BorderRadius.circular(14),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      const CircleAvatar(
-                        radius: 14,
-                        backgroundColor: Color(0xFFDCE8FB),
-                        child: Text('A',
-                            style: TextStyle(
-                                color: _blue,
-                                fontSize: 12,
-                                fontWeight: FontWeight.w800)),
-                      ),
-                      const SizedBox(width: 8),
-                      const Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text('Ahmad dani',
-                                style: TextStyle(
-                                    color: _navy,
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w700)),
-                            Text('7 jam lalu',
-                                style: TextStyle(color: _grey, fontSize: 10)),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-                  const Text(
-                    'Bagaimana cara kalian mengatasi rasa cemas saat banyak tugas menumpuk?',
-                    style: TextStyle(color: _navy, fontSize: 12, height: 1.4),
-                  ),
-                  const SizedBox(height: 8),
-                  const Row(
-                    mainAxisAlignment: MainAxisAlignment.end,
-                    children: [
-                      Icon(Icons.favorite_border_rounded, size: 14, color: _grey),
-                      SizedBox(width: 3),
-                      Text('14', style: TextStyle(color: _grey, fontSize: 11)),
-                      SizedBox(width: 12),
-                      Icon(Icons.chat_bubble_outline_rounded,
-                          size: 14, color: _grey),
-                      SizedBox(width: 3),
-                      Text('24', style: TextStyle(color: _grey, fontSize: 11)),
-                    ],
-                  ),
-                ],
+          const SizedBox(height: 14),
+          SizedBox(
+            width: double.infinity,
+            child: ElevatedButton.icon(
+              onPressed: () => _open(const CreateDiscussionPage()),
+              icon: const Icon(Icons.add_rounded, size: 16),
+              label: const Text('Buat Postingan'),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: _blue,
+                foregroundColor: Colors.white,
+                elevation: 0,
+                padding: const EdgeInsets.symmetric(vertical: 10),
+                textStyle: const TextStyle(
+                    fontSize: 12, fontWeight: FontWeight.w700),
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(20)),
               ),
             ),
-          ),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              Expanded(
-                child: ElevatedButton.icon(
-                  onPressed: () => _open(const CreateDiscussionPage()),
-                  icon: const Icon(Icons.add_rounded, size: 16),
-                  label: const Text('Buat Postingan'),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: _blue,
-                    foregroundColor: Colors.white,
-                    elevation: 0,
-                    padding: const EdgeInsets.symmetric(vertical: 10),
-                    textStyle: const TextStyle(
-                        fontSize: 11, fontWeight: FontWeight.w700),
-                    shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(20)),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: OutlinedButton(
-                  onPressed: () => _showSoon('Post anonim'),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: _blue,
-                    side: const BorderSide(color: _blue),
-                    padding: const EdgeInsets.symmetric(vertical: 10),
-                    textStyle: const TextStyle(
-                        fontSize: 11, fontWeight: FontWeight.w700),
-                    shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(20)),
-                  ),
-                  child: const Text('Post Anonim'),
-                ),
-              ),
-            ],
           ),
         ],
       ),
@@ -626,7 +542,7 @@ class _DashboardPageState extends State<DashboardPage> {
           children: [
             _navItem(Icons.home_rounded, 'Beranda', true, () {}),
             _navItem(Icons.history_rounded, 'Aktivitas', false,
-                () => _open(const JournalPage())),
+                () => _open(const MoodTrackerPage())),
             _navItem(Icons.person_outline_rounded, 'Profil', false,
                 () => _showSoon('Halaman profil')),
           ],

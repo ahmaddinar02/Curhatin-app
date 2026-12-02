@@ -7,7 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   testWidgets(
-    'Klik Pojok Relaksasi menampilkan notifikasi saat fitur belum final',
+    'Dashboard memakai Background_2, maskot 8 & 9, serta menghapus elemen kotak kuning',
     (WidgetTester tester) async {
       await tester.pumpWidget(
         const MaterialApp(
@@ -15,20 +15,36 @@ void main() {
         ),
       );
 
-      await tester.tap(find.text('Pojok Relaksasi'));
-      await tester.pump();
+      Image? findAssetImage(String assetPath) {
+        final finder = find.byWidgetPredicate(
+          (w) =>
+              w is Image &&
+              w.image is AssetImage &&
+              (w.image as AssetImage).assetName == assetPath,
+        );
+        expect(finder, findsOneWidget);
+        return tester.widget<Image>(finder);
+      }
 
-      expect(find.text('Fitur akan tersedia segera'), findsOneWidget);
-      expect(find.byType(RelaxationPage), findsNothing);
+      findAssetImage('assets/image/Background_2.png');
+      findAssetImage('assets/image/maskot 8.png');
+      findAssetImage('assets/image/maskot 9.png');
+
+      // Tidak ada lagi teks Kalender, Ahmad dani, atau Post Anonim
+      expect(find.text('Kalender'), findsNothing);
+      expect(find.text('Selengkapnya'), findsOneWidget);
+      expect(find.text('Ahmad dani'), findsNothing);
+      expect(find.text('Post Anonim'), findsNothing);
+      expect(find.text('Buat Postingan'), findsOneWidget);
     },
   );
 
   testWidgets(
-    'Klik Pojok Relaksasi membuka RelaxationPage saat isRelaxationEnabled true',
+    'Klik Pojok Relaksasi pada Dashboard default membuka RelaxationPage',
     (WidgetTester tester) async {
       await tester.pumpWidget(
         const MaterialApp(
-          home: DashboardPage(isRelaxationEnabled: true),
+          home: DashboardPage(),
         ),
       );
 
@@ -40,7 +56,7 @@ void main() {
   );
 
   testWidgets(
-    'Semua emote mood sejajar lurus dan warnanya sesuai',
+    'Semua emote mood sejajar lurus',
     (WidgetTester tester) async {
       await tester.pumpWidget(
         const MaterialApp(
@@ -61,7 +77,6 @@ void main() {
         expect(tester.getCenter(find.byIcon(icon)).dy, equals(firstDy));
       }
 
-      // Pastikan item yang dipilih tetap sejajar lurus
       await tester.tap(find.byIcon(Icons.sentiment_very_dissatisfied_rounded));
       await tester.pumpAndSettle();
 
@@ -95,7 +110,7 @@ void main() {
   );
 
   testWidgets(
-    'Klik Kalender pada kartu mood membuka MoodTrackerPage',
+    'Klik Selengkapnya pada kartu mood membuka MoodTrackerPage',
     (WidgetTester tester) async {
       await tester.pumpWidget(
         const MaterialApp(
@@ -103,11 +118,26 @@ void main() {
         ),
       );
 
-      await tester.tap(find.text('Kalender'));
+      await tester.tap(find.text('Selengkapnya'));
       await tester.pumpAndSettle();
 
       expect(find.byType(MoodTrackerPage), findsOneWidget);
-      expect(find.text('Mood Tracker'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'Klik Aktivitas pada footer membuka MoodTrackerPage',
+    (WidgetTester tester) async {
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: DashboardPage(),
+        ),
+      );
+
+      await tester.tap(find.text('Aktivitas'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(MoodTrackerPage), findsOneWidget);
     },
   );
 }
