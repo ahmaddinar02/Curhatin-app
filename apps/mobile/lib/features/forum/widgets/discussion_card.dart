@@ -36,7 +36,7 @@ class DiscussionCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Header: Avatar + Name + Time + Category
+            // Header: Avatar + Name + Time
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [

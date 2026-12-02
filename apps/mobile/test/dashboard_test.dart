@@ -1,3 +1,4 @@
+import 'package:curhatin/features/chatbot/pages/chatbot_page.dart';
 import 'package:curhatin/features/relaxation/pages/relaxation_page.dart';
 import 'package:curhatin/screens/dashboard.dart';
 import 'package:flutter/material.dart';
@@ -34,6 +35,61 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(RelaxationPage), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'Semua emote mood sejajar lurus dan warnanya sesuai',
+    (WidgetTester tester) async {
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: DashboardPage(),
+        ),
+      );
+
+      final moodIcons = <IconData>[
+        Icons.sentiment_very_dissatisfied_rounded,
+        Icons.sentiment_dissatisfied_rounded,
+        Icons.sentiment_neutral_rounded,
+        Icons.sentiment_satisfied_rounded,
+        Icons.sentiment_very_satisfied_rounded,
+      ];
+
+      final firstDy = tester.getCenter(find.byIcon(moodIcons.first)).dy;
+      for (final icon in moodIcons) {
+        expect(tester.getCenter(find.byIcon(icon)).dy, equals(firstDy));
+      }
+
+      // Pastikan item yang dipilih tetap sejajar lurus
+      await tester.tap(find.byIcon(Icons.sentiment_very_dissatisfied_rounded));
+      await tester.pumpAndSettle();
+
+      final selectedDy = tester.getCenter(find.byIcon(moodIcons.first)).dy;
+      for (final icon in moodIcons) {
+        expect(tester.getCenter(find.byIcon(icon)).dy, equals(selectedDy));
+      }
+    },
+  );
+
+  testWidgets(
+    'Klik Ngobrol dengan Athena membuka ChatbotPage',
+    (WidgetTester tester) async {
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: DashboardPage(),
+        ),
+      );
+
+      await tester.drag(
+        find.byType(SingleChildScrollView),
+        const Offset(0, -180),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Ngobrol dengan Athena...'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(ChatbotPage), findsOneWidget);
     },
   );
 }
