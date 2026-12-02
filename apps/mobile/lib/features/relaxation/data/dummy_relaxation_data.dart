@@ -8,16 +8,18 @@ class DummyRelaxationData {
       id: 'meditation',
       type: RelaxationType.meditation,
       title: 'Meditasi',
-      description: '5–10 menit untuk melepaskan beban & cemas',
+      description: '5–10 menit untuk lepaskan beban & cemas',
       duration: '5–10 menit',
+      imageAsset: 'assets/image/maskot 7.png',
       illustrationEmoji: '🧘',
     ),
     RelaxationItem(
       id: 'music',
       type: RelaxationType.music,
       title: 'Musik Relaksasi',
-      description: 'Menenangkan pikiran musik untuk menenangkan pikiran',
+      description: 'Mendengarkan musik untuk menenangkan pikiran',
       duration: 'Bebas',
+      imageAsset: 'assets/image/maskot musik.png',
       illustrationEmoji: '🎵',
     ),
     RelaxationItem(
@@ -26,6 +28,7 @@ class DummyRelaxationData {
       title: 'Pernapasan',
       description: 'Mengatur fokus melalui pernapasan',
       duration: '3–5 menit',
+      imageAsset: 'assets/image/maskot pernapasan.png',
       illustrationEmoji: '🌬️',
     ),
     RelaxationItem(
@@ -34,6 +37,7 @@ class DummyRelaxationData {
       title: 'Ruang Cerita',
       description: 'Menemukan makna melalui cerita',
       duration: '10–15 menit',
+      imageAsset: 'assets/image/maskot cerita.png',
       illustrationEmoji: '📖',
     ),
     RelaxationItem(
@@ -42,6 +46,7 @@ class DummyRelaxationData {
       title: 'Ruang Baca',
       description: 'Temukan inspirasi dalam tulisan',
       duration: '5–15 menit',
+      imageAsset: 'assets/image/maskot baca.png',
       illustrationEmoji: '📚',
     ),
   ];
