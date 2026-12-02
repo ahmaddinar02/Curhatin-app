@@ -1,15 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import '../theme/relaxation_theme.dart';
-import '../models/relaxation_item_model.dart';
 import '../data/dummy_relaxation_data.dart';
+import '../models/relaxation_item_model.dart';
+import '../theme/relaxation_theme.dart';
 import '../widgets/relaxation_hero_section.dart';
 import '../widgets/relaxation_menu_card.dart';
+import 'sub_pages/breathing_page.dart';
 import 'sub_pages/meditation_page.dart';
 import 'sub_pages/music_relaxation_page.dart';
-import 'sub_pages/breathing_page.dart';
 import 'sub_pages/story_reading_page.dart';
 
+/// Halaman utama Pojok Relaksasi dengan background Background_1.png,
+/// header transparan + hero maskot, dan panel sheet putih berisi 5 aktivitas relaksasi.
 class RelaxationPage extends StatelessWidget {
   const RelaxationPage({super.key});
 
@@ -37,89 +39,124 @@ class RelaxationPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: RelaxationColors.background,
-      appBar: _buildAppBar(context),
-      body: ListView(
-        padding: const EdgeInsets.only(bottom: 32),
-        children: [
-          // Hero section — gradient biru + ilustrasi meditasi
-          const RelaxationHeroSection(),
-
-          const SizedBox(height: 16),
-
-          // Label seksi
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Text(
-              'Pilih Aktivitasmu',
-              style: RelaxationTextStyles.sectionTitle,
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.dark,
+      child: Scaffold(
+        backgroundColor: RelaxationColors.heroGradientTop,
+        body: Stack(
+          children: [
+            // Background sesuai instruksi: assets/image/Background_1.png
+            Positioned.fill(
+              child: Image.asset(
+                'assets/image/Background_1.png',
+                fit: BoxFit.cover,
+                errorBuilder: (_, _, _) => const DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        RelaxationColors.heroGradientTop,
+                        RelaxationColors.heroGradientBottom,
+                      ],
+                    ),
+                  ),
+                ),
+              ),
             ),
-          ),
-          const SizedBox(height: 4),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Text(
-              'Temukan cara terbaik untuk merawat dirimu',
-              style: RelaxationTextStyles.cardDescription,
-            ),
-          ),
-          const SizedBox(height: 10),
 
-          // Daftar menu
-          ...DummyRelaxationData.menuItems.map(
-            (item) => RelaxationMenuCard(
-              item: item,
-              onTap: () => _navigate(context, item),
+            // Konten scrollable: top bar + hero + panel putih melengkung
+            SafeArea(
+              bottom: false,
+              child: CustomScrollView(
+                slivers: [
+                  SliverToBoxAdapter(child: _buildTopBar(context)),
+                  const SliverToBoxAdapter(child: RelaxationHeroSection()),
+                  SliverFillRemaining(
+                    hasScrollBody: false,
+                    child: Container(
+                      width: double.infinity,
+                      decoration: const BoxDecoration(
+                        color: RelaxationColors.surfaceWhite,
+                        borderRadius: BorderRadius.vertical(
+                          top: Radius.circular(32),
+                        ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Color(0x140B256B),
+                            blurRadius: 18,
+                            offset: Offset(0, -4),
+                          ),
+                        ],
+                      ),
+                      padding: const EdgeInsets.only(top: 12, bottom: 28),
+                      child: Column(
+                        children: [
+                          // Handle bar kecil di tengah atas sheet putih
+                          Container(
+                            width: 44,
+                            height: 4,
+                            margin: const EdgeInsets.only(bottom: 14),
+                            decoration: BoxDecoration(
+                              color: RelaxationColors.handleBar,
+                              borderRadius: BorderRadius.circular(2),
+                            ),
+                          ),
+
+                          // Daftar 5 kartu aktivitas relaksasi
+                          ...DummyRelaxationData.menuItems.map(
+                            (item) => RelaxationMenuCard(
+                              item: item,
+                              onTap: () => _navigate(context, item),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
 
-  PreferredSizeWidget _buildAppBar(BuildContext context) {
-    return AppBar(
-      backgroundColor: RelaxationColors.surfaceWhite,
-      elevation: 0,
-      surfaceTintColor: Colors.transparent,
-      systemOverlayStyle: SystemUiOverlayStyle.dark,
-      leading: Padding(
-        padding: const EdgeInsets.only(left: 12),
-        child: GestureDetector(
-          onTap: () {
-            if (Navigator.of(context).canPop()) {
-              Navigator.of(context).pop();
-            }
-          },
-          child: Container(
-            width: 40,
-            height: 40,
-            decoration: BoxDecoration(
-              color: Colors.white,
-              shape: BoxShape.circle,
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.08),
-                  blurRadius: 8,
-                  offset: const Offset(0, 2),
-                ),
-              ],
-            ),
-            child: const Icon(
-              Icons.arrow_back_ios_new_rounded,
-              color: RelaxationColors.primary,
-              size: 18,
+  Widget _buildTopBar(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 4),
+      child: Row(
+        children: [
+          GestureDetector(
+            onTap: () => Navigator.maybePop(context),
+            child: Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(
+                color: RelaxationColors.surfaceWhite,
+                shape: BoxShape.circle,
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.08),
+                    blurRadius: 8,
+                    offset: const Offset(0, 2),
+                  ),
+                ],
+              ),
+              child: const Icon(
+                Icons.arrow_back_ios_new_rounded,
+                color: RelaxationColors.navy,
+                size: 18,
+              ),
             ),
           ),
-        ),
-      ),
-      title: const Text('POJOK RELAKSASI', style: RelaxationTextStyles.appBarTitle),
-      centerTitle: true,
-      actions: const [SizedBox(width: 52)], // balancing spacer
-      bottom: PreferredSize(
-        preferredSize: const Size.fromHeight(1),
-        child: Divider(height: 1, color: RelaxationColors.divider),
+          const SizedBox(width: 14),
+          const Text(
+            'POJOK RELAKSASI',
+            style: RelaxationTextStyles.appBarTitle,
+          ),
+        ],
       ),
     );
   }
