@@ -322,4 +322,45 @@ class DummyRelaxationData {
       duration: '04:29',
     ),
   ];
+
+  // ── Ruang Cerita (Audio) ────────────────────────────────────────────────────
+  static const List<RelaxationAudioStory> audioStories = [
+    RelaxationAudioStory(
+      id: 'as1',
+      title: 'Sampai sekarang belum lupa',
+      author: 'Rintik Sedu',
+      description: 'Tadinya dia adalah tokoh paling mungkin dipikiranku',
+      duration: '6 mnt 53 dtk',
+    ),
+    RelaxationAudioStory(
+      id: 'as2',
+      title: 'Ga tau, bingung',
+      author: 'Rintik Sedu',
+      description: 'Kamu bingung? aku nggk.',
+      duration: '5 mnt 3 dtk',
+    ),
+    RelaxationAudioStory(
+      id: 'as3',
+      title: 'Mulai jarang',
+      author: 'Rintik Sedu',
+      description: 'Perlahan hilang',
+      duration: '8 mnt 58 dtk',
+    ),
+    RelaxationAudioStory(
+      id: 'as4',
+      title: 'Pulang ke Diri Sendiri',
+      author: 'Rintik Sedu',
+      description:
+          'Belajar berdamai dengan hal yang tidak bisa kita kendalikan.',
+      duration: '7 mnt 42 dtk',
+    ),
+    RelaxationAudioStory(
+      id: 'as5',
+      title: 'Berdamai dengan Sepi',
+      author: 'Rintik Sedu',
+      description:
+          'Sepi bukan berarti sendiri, kadang ia ruang untuk bernapas.',
+      duration: '8 mnt 58 dtk',
+    ),
+  ];
 }
