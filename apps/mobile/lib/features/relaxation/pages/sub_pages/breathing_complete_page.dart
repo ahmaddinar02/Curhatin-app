@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../theme/relaxation_theme.dart';
 import '../../widgets/breathing_complete_view.dart';
+import 'story_room_page.dart';
 
 /// Halaman hasil setelah latihan pernapasan selesai.
 class BreathingCompletePage extends StatelessWidget {
@@ -62,7 +63,11 @@ class BreathingCompletePage extends StatelessWidget {
                         elapsedSeconds: elapsedSeconds,
                         completedCycles: completedCycles,
                         streakDays: streakDays,
-                        onOpenStoryRoom: () {},
+                        onOpenStoryRoom: () => Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => const StoryRoomPage(),
+                          ),
+                        ),
                         onFinish: () => Navigator.maybePop(context),
                       ),
                     ),
