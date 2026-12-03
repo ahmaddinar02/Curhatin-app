@@ -1,16 +1,28 @@
 import 'package:flutter/material.dart';
-import 'assessment_intro_page.dart';
 
-void main() => runApp(const MyApp());
+import 'auth/landing_page_screens.dart';
 
-class MyApp extends StatelessWidget {
-  const MyApp({super.key});
+void main() {
+  runApp(const CurhatinApp());
+}
+
+class CurhatinApp extends StatelessWidget {
+  const CurhatinApp({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return const MaterialApp(
+    return MaterialApp(
+      title: 'Curhatin',
       debugShowCheckedModeBanner: false,
-      home: AssessmentIntroPage(),
+      theme: ThemeData(
+        useMaterial3: true,
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: const Color(0xFF2B7AFC),
+          brightness: Brightness.light,
+        ),
+        fontFamily: 'Poppins',
+      ),
+      home: const LandingPage(),
     );
   }
 }

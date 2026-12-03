@@ -1,0 +1,710 @@
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import '../../data/dummy_relaxation_data.dart';
+import '../../models/relaxation_content_model.dart';
+import '../../theme/relaxation_theme.dart';
+
+/// Halaman Musik Relaksasi dengan background langit, hero maskot musik,
+/// daftar kartu audio pada panel putih, dan mini-player tetap di bagian bawah.
+class MusicRelaxationPage extends StatefulWidget {
+  const MusicRelaxationPage({super.key});
+
+  @override
+  State<MusicRelaxationPage> createState() => _MusicRelaxationPageState();
+}
+
+class _MusicRelaxationPageState extends State<MusicRelaxationPage> {
+  static const Color _navyDeep = Color(0xFF002677);
+  static const Color _miniPlayerNavy = Color(0xFF00216B);
+  static const List<String> _genres = ['Semua', 'Semangat', 'Tenang', 'Pop'];
+
+  final List<RelaxationMusicTrack> _tracks = DummyRelaxationData.musicTracks;
+  String _selectedGenre = 'Semua';
+  int _selectedTrackIndex = 0;
+  bool _isPlaying = true;
+
+  List<int> get _filteredTrackIndices {
+    if (_selectedGenre == 'Semua') {
+      return List<int>.generate(_tracks.length, (i) => i);
+    }
+    return [
+      for (var i = 0; i < _tracks.length; i++)
+        if (_tracks[i].category == _selectedGenre) i,
+    ];
+  }
+
+  void _onSelectTrack(int index) {
+    setState(() {
+      if (index == _selectedTrackIndex) {
+        _isPlaying = !_isPlaying;
+      } else {
+        _selectedTrackIndex = index;
+        _isPlaying = true;
+      }
+    });
+  }
+
+  void _togglePlayPause() {
+    setState(() {
+      _isPlaying = !_isPlaying;
+    });
+  }
+
+  void _playNextTrack() {
+    final indices = _filteredTrackIndices;
+    setState(() {
+      if (indices.isEmpty) {
+        _selectedTrackIndex = (_selectedTrackIndex + 1) % _tracks.length;
+      } else {
+        final pos = indices.indexOf(_selectedTrackIndex);
+        if (pos == -1) {
+          _selectedTrackIndex = indices.first;
+        } else {
+          _selectedTrackIndex = indices[(pos + 1) % indices.length];
+        }
+      }
+      _isPlaying = true;
+    });
+  }
+
+  void _showTrackOptions(RelaxationMusicTrack track, int index) {
+    final isCurrentPlaying = index == _selectedTrackIndex && _isPlaying;
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: RelaxationColors.surfaceWhite,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (sheetContext) {
+        return SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 14, 20, 20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Center(
+                  child: Container(
+                    width: 40,
+                    height: 4,
+                    margin: const EdgeInsets.only(bottom: 16),
+                    decoration: BoxDecoration(
+                      color: RelaxationColors.handleBar,
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                ),
+                Text(
+                  track.title,
+                  style: const TextStyle(
+                    fontFamily: 'Poppins',
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                    color: RelaxationColors.textPrimary,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Row(
+                  children: [
+                    Text(
+                      track.artist,
+                      style: const TextStyle(
+                        fontFamily: 'Poppins',
+                        fontSize: 12,
+                        color: Color(0xFF64748B),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    _buildCategoryChip(track.category),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: Icon(
+                    isCurrentPlaying
+                        ? Icons.pause_circle_outline_rounded
+                        : Icons.play_circle_outline_rounded,
+                    color: _navyDeep,
+                  ),
+                  title: Text(
+                    isCurrentPlaying ? 'Jeda' : 'Putar',
+                    style: const TextStyle(
+                      fontFamily: 'Poppins',
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      color: RelaxationColors.textPrimary,
+                    ),
+                  ),
+                  onTap: () {
+                    Navigator.of(sheetContext).pop();
+                    _onSelectTrack(index);
+                  },
+                ),
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: const Icon(
+                    Icons.skip_next_rounded,
+                    color: _navyDeep,
+                  ),
+                  title: const Text(
+                    'Putar Lagu Berikutnya',
+                    style: TextStyle(
+                      fontFamily: 'Poppins',
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      color: RelaxationColors.textPrimary,
+                    ),
+                  ),
+                  onTap: () {
+                    Navigator.of(sheetContext).pop();
+                    _playNextTrack();
+                  },
+                ),
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: const Icon(
+                    Icons.close_rounded,
+                    color: Color(0xFF64748B),
+                  ),
+                  title: const Text(
+                    'Tutup',
+                    style: TextStyle(
+                      fontFamily: 'Poppins',
+                      fontSize: 14,
+                      fontWeight: FontWeight.w500,
+                      color: Color(0xFF64748B),
+                    ),
+                  ),
+                  onTap: () => Navigator.of(sheetContext).pop(),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final currentTrack = _tracks[_selectedTrackIndex];
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.dark,
+      child: Scaffold(
+        backgroundColor: RelaxationColors.heroGradientTop,
+        body: Stack(
+          children: [
+            Positioned.fill(
+              child: Image.asset(
+                'assets/image/Background_1.png',
+                fit: BoxFit.cover,
+                errorBuilder: (_, _, _) => const DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        RelaxationColors.heroGradientTop,
+                        RelaxationColors.heroGradientBottom,
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            SafeArea(
+              bottom: false,
+              child: CustomScrollView(
+                slivers: [
+                  SliverToBoxAdapter(child: _buildTopBar(context)),
+                  SliverToBoxAdapter(child: _buildHeroMascot()),
+                  SliverFillRemaining(
+                    hasScrollBody: false,
+                    child: Container(
+                      width: double.infinity,
+                      decoration: const BoxDecoration(
+                        color: RelaxationColors.surfaceWhite,
+                        borderRadius: BorderRadius.vertical(
+                          top: Radius.circular(32),
+                        ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Color(0x140B256B),
+                            blurRadius: 18,
+                            offset: Offset(0, -4),
+                          ),
+                        ],
+                      ),
+                      padding: const EdgeInsets.fromLTRB(20, 22, 20, 24),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            crossAxisAlignment: CrossAxisAlignment.center,
+                            children: [
+                              const Text(
+                                'Semua Audio',
+                                style: TextStyle(
+                                  fontFamily: 'Poppins',
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w700,
+                                  color: RelaxationColors.navy,
+                                ),
+                              ),
+                              _buildGenreFilterDropdown(),
+                            ],
+                          ),
+                          const SizedBox(height: 16),
+                          Column(
+                            key: const Key('music_track_list'),
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: _filteredTrackIndices
+                                .map(
+                                  (masterIndex) => _buildTrackCard(
+                                    masterIndex,
+                                    _tracks[masterIndex],
+                                  ),
+                                )
+                                .toList(),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+        bottomNavigationBar: _buildMiniPlayer(currentTrack),
+      ),
+    );
+  }
+
+  Widget _buildTopBar(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 4),
+      child: Row(
+        children: [
+          GestureDetector(
+            onTap: () => Navigator.maybePop(context),
+            child: Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(
+                color: RelaxationColors.surfaceWhite,
+                shape: BoxShape.circle,
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.08),
+                    blurRadius: 8,
+                    offset: const Offset(0, 2),
+                  ),
+                ],
+              ),
+              child: const Icon(
+                Icons.arrow_back_ios_new_rounded,
+                color: RelaxationColors.navy,
+                size: 18,
+              ),
+            ),
+          ),
+          const SizedBox(width: 14),
+          const Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Musik Relaksasi',
+                style: TextStyle(
+                  fontFamily: 'Poppins',
+                  fontSize: 18,
+                  fontWeight: FontWeight.w800,
+                  color: RelaxationColors.navy,
+                ),
+              ),
+              Text(
+                'POJOK RELAKSASI',
+                style: TextStyle(
+                  fontFamily: 'Poppins',
+                  fontSize: 10,
+                  fontWeight: FontWeight.w600,
+                  color: Color(0xFF476496),
+                  letterSpacing: 0.6,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildHeroMascot() {
+    return Padding(
+      padding: const EdgeInsets.only(top: 6),
+      child: Center(
+        child: Image.asset(
+          'assets/image/maskot musik.png',
+          height: 170,
+          fit: BoxFit.contain,
+          errorBuilder: (_, _, _) => const SizedBox(
+            height: 170,
+            child: Center(
+              child: Icon(
+                Icons.headphones_rounded,
+                size: 72,
+                color: RelaxationColors.navy,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildTrackCard(int index, RelaxationMusicTrack track) {
+    final isSelected = index == _selectedTrackIndex;
+    final isTrackPlaying = isSelected && _isPlaying;
+
+    return GestureDetector(
+      onTap: () => _onSelectTrack(index),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        margin: const EdgeInsets.only(bottom: 12),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+        decoration: BoxDecoration(
+          color: isSelected
+              ? const Color(0xFFBDDCFF)
+              : RelaxationColors.surfaceWhite,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(
+            color: isSelected
+                ? const Color(0xFF9AC9FA)
+                : RelaxationColors.cardBorder,
+            width: 1,
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: isSelected
+                  ? const Color(0x1C0B256B)
+                  : RelaxationColors.cardShadow,
+              blurRadius: isSelected ? 14 : 12,
+              offset: Offset(0, isSelected ? 5 : 4),
+            ),
+          ],
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 44,
+              height: 44,
+              decoration: BoxDecoration(
+                color: isSelected ? Colors.white : const Color(0xFFF0F4FC),
+                borderRadius: BorderRadius.circular(12),
+                boxShadow: isSelected
+                    ? const [
+                        BoxShadow(
+                          color: Color(0x180B256B),
+                          blurRadius: 6,
+                          offset: Offset(0, 2),
+                        ),
+                      ]
+                    : null,
+              ),
+              child: Icon(
+                isSelected && isTrackPlaying
+                    ? Icons.graphic_eq_rounded
+                    : Icons.music_note_rounded,
+                color: _navyDeep,
+                size: 22,
+              ),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    track.title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontFamily: 'Poppins',
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w700,
+                      color: RelaxationColors.textPrimary,
+                    ),
+                  ),
+                  Text(
+                    track.artist,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontFamily: 'Poppins',
+                      fontSize: 11,
+                      fontWeight: FontWeight.w400,
+                      color: Color(0xFF64748B),
+                    ),
+                  ),
+                  const SizedBox(height: 5),
+                  _buildCategoryChip(track.category),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            GestureDetector(
+              onTap: () => _onSelectTrack(index),
+              child: Container(
+                width: 38,
+                height: 38,
+                decoration: BoxDecoration(
+                  color: isSelected ? Colors.white : const Color(0xFFF2F6FD),
+                  shape: BoxShape.circle,
+                  boxShadow: isSelected
+                      ? const [
+                          BoxShadow(
+                            color: Color(0x140B256B),
+                            blurRadius: 6,
+                            offset: Offset(0, 2),
+                          ),
+                        ]
+                      : null,
+                ),
+                child: Icon(
+                  isSelected
+                      ? (isTrackPlaying
+                          ? Icons.pause_rounded
+                          : Icons.play_arrow_rounded)
+                      : Icons.play_arrow_outlined,
+                  color: _navyDeep,
+                  size: 20,
+                ),
+              ),
+            ),
+            GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => _showTrackOptions(track, index),
+              child: const Padding(
+                padding: EdgeInsets.only(left: 8, top: 6, bottom: 6, right: 2),
+                child: Icon(
+                  Icons.more_vert_rounded,
+                  size: 18,
+                  color: Color(0xFF64748B),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildGenreFilterDropdown() {
+    return PopupMenuButton<String>(
+      key: const Key('genre_filter_dropdown'),
+      initialValue: _selectedGenre,
+      position: PopupMenuPosition.under,
+      offset: const Offset(0, 6),
+      color: RelaxationColors.surfaceWhite,
+      elevation: 6,
+      surfaceTintColor: Colors.transparent,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: const BorderSide(color: RelaxationColors.cardBorder),
+      ),
+      onSelected: (genre) => setState(() => _selectedGenre = genre),
+      itemBuilder: (_) => _genres.map((genre) {
+        final isSelected = genre == _selectedGenre;
+        return PopupMenuItem<String>(
+          key: Key('genre_filter_item_$genre'),
+          value: genre,
+          height: 42,
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                genre,
+                style: TextStyle(
+                  fontFamily: 'Poppins',
+                  fontSize: 13,
+                  fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                  color:
+                      isSelected ? _navyDeep : RelaxationColors.textPrimary,
+                ),
+              ),
+              if (isSelected) ...[
+                const SizedBox(width: 12),
+                const Icon(
+                  Icons.check_rounded,
+                  size: 16,
+                  color: _navyDeep,
+                ),
+              ],
+            ],
+          ),
+        );
+      }).toList(),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+        decoration: BoxDecoration(
+          color: _navyDeep,
+          borderRadius: BorderRadius.circular(20),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              _selectedGenre,
+              style: const TextStyle(
+                fontFamily: 'Poppins',
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: Colors.white,
+              ),
+            ),
+            const SizedBox(width: 4),
+            const Icon(
+              Icons.keyboard_arrow_down_rounded,
+              size: 18,
+              color: Colors.white,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildCategoryChip(String category) {
+    final Color backgroundColor;
+    final Color textColor;
+    switch (category) {
+      case 'Tenang':
+        backgroundColor = const Color(0xFFD6F5EC);
+        textColor = const Color(0xFF0F766E);
+        break;
+      case 'Pop':
+        backgroundColor = const Color(0xFFEDE9FF);
+        textColor = const Color(0xFF5B21B6);
+        break;
+      default:
+        backgroundColor = const Color(0xFFD9EEFF);
+        textColor = const Color(0xFF1D62A8);
+    }
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 2),
+      decoration: BoxDecoration(
+        color: backgroundColor,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Text(
+        category,
+        style: TextStyle(
+          fontFamily: 'Poppins',
+          fontSize: 9.5,
+          fontWeight: FontWeight.w600,
+          color: textColor,
+        ),
+      ),
+    );
+  }
+
+  Widget _buildMiniPlayer(RelaxationMusicTrack track) {
+    return Container(
+      key: const Key('music_mini_player'),
+      color: _miniPlayerNavy,
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+          child: Row(
+            children: [
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Icon(
+                  _isPlaying
+                      ? Icons.graphic_eq_rounded
+                      : Icons.music_note_rounded,
+                  color: Colors.white,
+                  size: 20,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      track.title,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontFamily: 'Poppins',
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w700,
+                        color: Colors.white,
+                      ),
+                    ),
+                    Text(
+                      track.artist,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontFamily: 'Poppins',
+                        fontSize: 11,
+                        fontWeight: FontWeight.w400,
+                        color: Color(0xFFB7C9EA),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              GestureDetector(
+                key: const Key('mini_player_play_pause'),
+                onTap: _togglePlayPause,
+                child: Container(
+                  width: 40,
+                  height: 40,
+                  decoration: const BoxDecoration(
+                    color: Colors.white,
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(
+                    _isPlaying
+                        ? Icons.pause_rounded
+                        : Icons.play_arrow_rounded,
+                    color: _miniPlayerNavy,
+                    size: 22,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 10),
+              GestureDetector(
+                key: const Key('mini_player_more'),
+                behavior: HitTestBehavior.opaque,
+                onTap: () => _showTrackOptions(track, _selectedTrackIndex),
+                child: const Padding(
+                  padding: EdgeInsets.all(4),
+                  child: Icon(
+                    Icons.more_vert_rounded,
+                    color: Colors.white,
+                    size: 20,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
