@@ -2,7 +2,7 @@ import 'package:curhatin/features/journal/journal_write_screens.dart';
 import 'package:curhatin/features/relaxation/pages/sub_pages/meditation_complete_page.dart';
 import 'package:curhatin/features/relaxation/pages/sub_pages/meditation_page.dart';
 import 'package:curhatin/features/relaxation/pages/sub_pages/meditation_session_page.dart';
-import 'package:curhatin/features/relaxation/pages/sub_pages/story_reading_page.dart';
+import 'package:curhatin/features/relaxation/pages/sub_pages/story_room_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -44,7 +44,7 @@ void main() {
       expect(find.text('Ruang Cerita'), findsOneWidget);
       expect(find.text('Ruang Baca'), findsOneWidget);
 
-      // Pastikan Ruang Cerita tetap nonaktif tanpa notifikasi
+      // Mengetuk Ruang Cerita membuka StoryRoomPage
       await tester.drag(
         find.byType(CustomScrollView),
         const Offset(0, -300),
@@ -53,9 +53,7 @@ void main() {
       await tester.tap(find.text('Ruang Cerita'));
       await tester.pumpAndSettle();
 
-      expect(find.byType(MeditationPage), findsOneWidget);
-      expect(find.byType(StoryReadingPage), findsNothing);
-      expect(find.byType(SnackBar), findsNothing);
+      expect(find.byType(StoryRoomPage), findsOneWidget);
     },
   );
 
