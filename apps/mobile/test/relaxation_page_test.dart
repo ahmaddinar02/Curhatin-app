@@ -1,7 +1,7 @@
 import 'package:curhatin/features/relaxation/pages/relaxation_page.dart';
 import 'package:curhatin/features/relaxation/pages/sub_pages/meditation_page.dart';
 import 'package:curhatin/features/relaxation/pages/sub_pages/music_relaxation_page.dart';
-import 'package:curhatin/features/relaxation/pages/sub_pages/story_reading_page.dart';
+import 'package:curhatin/features/relaxation/pages/sub_pages/story_room_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -60,7 +60,7 @@ void main() {
   );
 
   testWidgets(
-    'Mengetuk kartu Ruang Cerita pada RelaxationPage tidak membuka halaman maupun notifikasi',
+    'Mengetuk kartu Ruang Cerita pada RelaxationPage membuka StoryRoomPage',
     (WidgetTester tester) async {
       await tester.pumpWidget(
         const MaterialApp(
@@ -77,9 +77,7 @@ void main() {
       await tester.tap(find.text('Ruang Cerita'));
       await tester.pumpAndSettle();
 
-      expect(find.byType(RelaxationPage), findsOneWidget);
-      expect(find.byType(StoryReadingPage), findsNothing);
-      expect(find.byType(SnackBar), findsNothing);
+      expect(find.byType(StoryRoomPage), findsOneWidget);
     },
   );
 
