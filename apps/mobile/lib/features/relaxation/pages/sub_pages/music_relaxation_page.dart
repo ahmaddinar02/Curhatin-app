@@ -241,17 +241,22 @@ class _MusicRelaxationPageState extends State<MusicRelaxationPage> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          const Text(
-                            'Semua Audio',
-                            style: TextStyle(
-                              fontFamily: 'Poppins',
-                              fontSize: 16,
-                              fontWeight: FontWeight.w700,
-                              color: RelaxationColors.navy,
-                            ),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            crossAxisAlignment: CrossAxisAlignment.center,
+                            children: [
+                              const Text(
+                                'Semua Audio',
+                                style: TextStyle(
+                                  fontFamily: 'Poppins',
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w700,
+                                  color: RelaxationColors.navy,
+                                ),
+                              ),
+                              _buildGenreFilterDropdown(),
+                            ],
                           ),
-                          const SizedBox(height: 12),
-                          _buildGenreFilterBar(),
                           const SizedBox(height: 16),
                           Column(
                             key: const Key('music_track_list'),
@@ -497,38 +502,77 @@ class _MusicRelaxationPageState extends State<MusicRelaxationPage> {
     );
   }
 
-  Widget _buildGenreFilterBar() {
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      child: Row(
-        children: _genres.map((genre) {
-          final isSelected = genre == _selectedGenre;
-          return GestureDetector(
-            key: Key('genre_filter_$genre'),
-            onTap: () => setState(() => _selectedGenre = genre),
-            child: AnimatedContainer(
-              duration: const Duration(milliseconds: 180),
-              margin: const EdgeInsets.only(right: 8),
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-              decoration: BoxDecoration(
-                color: isSelected ? _navyDeep : const Color(0xFFF1F5FB),
-                borderRadius: BorderRadius.circular(20),
-                border: Border.all(
-                  color: isSelected ? _navyDeep : RelaxationColors.cardBorder,
-                ),
-              ),
-              child: Text(
+  Widget _buildGenreFilterDropdown() {
+    return PopupMenuButton<String>(
+      key: const Key('genre_filter_dropdown'),
+      initialValue: _selectedGenre,
+      position: PopupMenuPosition.under,
+      offset: const Offset(0, 6),
+      color: RelaxationColors.surfaceWhite,
+      elevation: 6,
+      surfaceTintColor: Colors.transparent,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: const BorderSide(color: RelaxationColors.cardBorder),
+      ),
+      onSelected: (genre) => setState(() => _selectedGenre = genre),
+      itemBuilder: (_) => _genres.map((genre) {
+        final isSelected = genre == _selectedGenre;
+        return PopupMenuItem<String>(
+          key: Key('genre_filter_item_$genre'),
+          value: genre,
+          height: 42,
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
                 genre,
                 style: TextStyle(
                   fontFamily: 'Poppins',
-                  fontSize: 12,
-                  fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
-                  color: isSelected ? Colors.white : RelaxationColors.navy,
+                  fontSize: 13,
+                  fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                  color:
+                      isSelected ? _navyDeep : RelaxationColors.textPrimary,
                 ),
               ),
+              if (isSelected) ...[
+                const SizedBox(width: 12),
+                const Icon(
+                  Icons.check_rounded,
+                  size: 16,
+                  color: _navyDeep,
+                ),
+              ],
+            ],
+          ),
+        );
+      }).toList(),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+        decoration: BoxDecoration(
+          color: _navyDeep,
+          borderRadius: BorderRadius.circular(20),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              _selectedGenre,
+              style: const TextStyle(
+                fontFamily: 'Poppins',
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: Colors.white,
+              ),
             ),
-          );
-        }).toList(),
+            const SizedBox(width: 4),
+            const Icon(
+              Icons.keyboard_arrow_down_rounded,
+              size: 18,
+              color: Colors.white,
+            ),
+          ],
+        ),
       ),
     );
   }
