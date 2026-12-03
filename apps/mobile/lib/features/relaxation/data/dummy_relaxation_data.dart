@@ -213,4 +213,113 @@ class DummyRelaxationData {
       readingMinutes: 4,
     ),
   ];
+
+  // ── Musik Relaksasi ─────────────────────────────────────────────────────────
+  static const List<RelaxationMusicTrack> musicTracks = [
+    RelaxationMusicTrack(
+      id: 'mu1',
+      title: 'Faint',
+      artist: 'Linkin Park',
+      category: 'Semangat',
+      duration: '02:42',
+    ),
+    RelaxationMusicTrack(
+      id: 'mu2',
+      title: 'Numb',
+      artist: 'Linkin Park',
+      category: 'Semangat',
+      duration: '03:07',
+    ),
+    RelaxationMusicTrack(
+      id: 'mu3',
+      title: 'New Divide',
+      artist: 'Linkin Park',
+      category: 'Semangat',
+      duration: '04:28',
+    ),
+    RelaxationMusicTrack(
+      id: 'mu4',
+      title: "What I've Done",
+      artist: 'Linkin Park',
+      category: 'Semangat',
+      duration: '03:25',
+    ),
+    RelaxationMusicTrack(
+      id: 'mu5',
+      title: 'In the End',
+      artist: 'Linkin Park',
+      category: 'Semangat',
+      duration: '03:36',
+    ),
+    RelaxationMusicTrack(
+      id: 'mu6',
+      title: 'So Far Away',
+      artist: 'Linkin Park',
+      category: 'Semangat',
+      duration: '03:54',
+    ),
+    RelaxationMusicTrack(
+      id: 'mu7',
+      title: 'Crawling',
+      artist: 'Linkin Park',
+      category: 'Semangat',
+      duration: '03:29',
+    ),
+    RelaxationMusicTrack(
+      id: 'mu8',
+      title: 'Hujan di Jendela',
+      artist: 'Alunan Alam',
+      category: 'Tenang',
+      duration: '04:15',
+    ),
+    RelaxationMusicTrack(
+      id: 'mu9',
+      title: 'Senja yang Teduh',
+      artist: 'Piano Hening',
+      category: 'Tenang',
+      duration: '03:50',
+    ),
+    RelaxationMusicTrack(
+      id: 'mu10',
+      title: 'Ombak Malam',
+      artist: 'Suara Pantai',
+      category: 'Tenang',
+      duration: '05:10',
+    ),
+    RelaxationMusicTrack(
+      id: 'mu11',
+      title: 'Angin Pagi',
+      artist: 'Akustik Damai',
+      category: 'Tenang',
+      duration: '04:02',
+    ),
+    RelaxationMusicTrack(
+      id: 'mu12',
+      title: 'Hati-Hati di Jalan',
+      artist: 'Tulus',
+      category: 'Pop',
+      duration: '04:02',
+    ),
+    RelaxationMusicTrack(
+      id: 'mu13',
+      title: 'Monokrom',
+      artist: 'Tulus',
+      category: 'Pop',
+      duration: '03:35',
+    ),
+    RelaxationMusicTrack(
+      id: 'mu14',
+      title: 'Fix You',
+      artist: 'Coldplay',
+      category: 'Pop',
+      duration: '04:55',
+    ),
+    RelaxationMusicTrack(
+      id: 'mu15',
+      title: 'Yellow',
+      artist: 'Coldplay',
+      category: 'Pop',
+      duration: '04:29',
+    ),
+  ];
 }
