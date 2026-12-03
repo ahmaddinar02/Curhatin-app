@@ -28,10 +28,23 @@ void main() {
       expect(find.text('Musik Relaksasi'), findsOneWidget);
       expect(find.text('POJOK RELAKSASI'), findsOneWidget);
       expect(find.text('Semua Audio'), findsOneWidget);
-      expect(find.byKey(const Key('genre_filter_Semua')), findsOneWidget);
-      expect(find.byKey(const Key('genre_filter_Semangat')), findsOneWidget);
-      expect(find.byKey(const Key('genre_filter_Tenang')), findsOneWidget);
-      expect(find.byKey(const Key('genre_filter_Pop')), findsOneWidget);
+      final filterDropdown = find.byKey(const Key('genre_filter_dropdown'));
+      expect(filterDropdown, findsOneWidget);
+      expect(
+        find.descendant(of: filterDropdown, matching: find.text('Semua')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: filterDropdown,
+          matching: find.byIcon(Icons.keyboard_arrow_down_rounded),
+        ),
+        findsOneWidget,
+      );
+      expect(find.byKey(const Key('genre_filter_Semua')), findsNothing);
+      expect(find.byKey(const Key('genre_filter_Semangat')), findsNothing);
+      expect(find.byKey(const Key('genre_filter_Tenang')), findsNothing);
+      expect(find.byKey(const Key('genre_filter_Pop')), findsNothing);
 
       final miniPlayer = find.byKey(const Key('music_mini_player'));
       expect(miniPlayer, findsOneWidget);
@@ -135,7 +148,7 @@ void main() {
   );
 
   testWidgets(
-    'Filter Tenang hanya menampilkan lagu bergenre Tenang dan memperbarui mini-player saat diputar',
+    'Filter Tenang dari dropdown hanya menampilkan lagu bergenre Tenang dan memperbarui mini-player saat diputar',
     (WidgetTester tester) async {
       await tester.pumpWidget(
         const MaterialApp(
@@ -143,10 +156,26 @@ void main() {
         ),
       );
 
-      final tenangChip = find.byKey(const Key('genre_filter_Tenang'));
-      await tester.ensureVisible(tenangChip);
-      await tester.tap(tenangChip);
-      await tester.pump();
+      final dropdown = find.byKey(const Key('genre_filter_dropdown'));
+      await tester.ensureVisible(dropdown);
+      await tester.tap(dropdown);
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const Key('genre_filter_item_Semua')), findsOneWidget);
+      expect(
+        find.byKey(const Key('genre_filter_item_Semangat')),
+        findsOneWidget,
+      );
+      expect(find.byKey(const Key('genre_filter_item_Tenang')), findsOneWidget);
+      expect(find.byKey(const Key('genre_filter_item_Pop')), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('genre_filter_item_Tenang')));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.descendant(of: dropdown, matching: find.text('Tenang')),
+        findsOneWidget,
+      );
 
       final trackList = find.byKey(const Key('music_track_list'));
       expect(
@@ -198,7 +227,7 @@ void main() {
   );
 
   testWidgets(
-    'Filter Pop menampilkan lagu Pop, memperbarui mini-player ke Fix You, dan filter Semua memulihkan daftar penuh',
+    'Filter Pop dari dropdown menampilkan lagu Pop, memperbarui mini-player ke Fix You, dan filter Semua memulihkan daftar penuh',
     (WidgetTester tester) async {
       await tester.pumpWidget(
         const MaterialApp(
@@ -206,10 +235,18 @@ void main() {
         ),
       );
 
-      final popChip = find.byKey(const Key('genre_filter_Pop'));
-      await tester.ensureVisible(popChip);
-      await tester.tap(popChip);
-      await tester.pump();
+      final dropdown = find.byKey(const Key('genre_filter_dropdown'));
+      await tester.ensureVisible(dropdown);
+      await tester.tap(dropdown);
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byKey(const Key('genre_filter_item_Pop')));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.descendant(of: dropdown, matching: find.text('Pop')),
+        findsOneWidget,
+      );
 
       final trackList = find.byKey(const Key('music_track_list'));
       expect(
@@ -257,10 +294,11 @@ void main() {
         findsOneWidget,
       );
 
-      final semuaChip = find.byKey(const Key('genre_filter_Semua'));
-      await tester.ensureVisible(semuaChip);
-      await tester.tap(semuaChip);
-      await tester.pump();
+      await tester.ensureVisible(dropdown);
+      await tester.tap(dropdown);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('genre_filter_item_Semua')));
+      await tester.pumpAndSettle();
 
       expect(
         find.descendant(of: trackList, matching: find.text('Faint')),
