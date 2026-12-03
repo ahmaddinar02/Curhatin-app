@@ -5,6 +5,7 @@ import 'breathing_page.dart';
 import 'meditation_session_page.dart';
 import 'music_relaxation_page.dart';
 import 'story_reading_page.dart';
+import 'story_room_page.dart';
 
 /// Halaman awal fitur Meditasi dengan pilihan durasi 3, 5, atau 10 menit (Gambar 1).
 class MeditationPage extends StatefulWidget {
@@ -125,7 +126,11 @@ class _MeditationPageState extends State<MeditationPage> {
                             fallbackEmoji: '📖',
                             title: 'Ruang Cerita',
                             description: 'Menemukan makna melalui cerita',
-                            onTap: () {},
+                            onTap: () => Navigator.of(context).push(
+                              MaterialPageRoute(
+                                builder: (_) => const StoryRoomPage(),
+                              ),
+                            ),
                           ),
                           _buildOtherCard(
                             imageAsset: 'assets/image/maskot baca.png',
