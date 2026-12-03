@@ -9,6 +9,7 @@ import 'sub_pages/breathing_page.dart';
 import 'sub_pages/meditation_page.dart';
 import 'sub_pages/music_relaxation_page.dart';
 import 'sub_pages/story_reading_page.dart';
+import 'sub_pages/story_room_page.dart';
 
 /// Halaman utama Pojok Relaksasi dengan background Background_1.png,
 /// header transparan + hero maskot, dan panel sheet putih berisi 5 aktivitas relaksasi.
@@ -28,7 +29,8 @@ class RelaxationPage extends StatelessWidget {
         page = const BreathingPage();
         break;
       case RelaxationType.story:
-        return;
+        page = const StoryRoomPage();
+        break;
       case RelaxationType.reading:
         page = const StoryReadingPage(isStory: false);
         break;
