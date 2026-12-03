@@ -1,6 +1,7 @@
 import 'package:curhatin/features/relaxation/pages/relaxation_page.dart';
 import 'package:curhatin/features/relaxation/pages/sub_pages/meditation_page.dart';
 import 'package:curhatin/features/relaxation/pages/sub_pages/music_relaxation_page.dart';
+import 'package:curhatin/features/relaxation/pages/sub_pages/story_reading_page.dart';
 import 'package:curhatin/features/relaxation/pages/sub_pages/story_room_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -94,6 +95,28 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(MusicRelaxationPage), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'Mengetuk kartu Ruang Baca membuka StoryReadingPage',
+    (WidgetTester tester) async {
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: RelaxationPage(),
+        ),
+      );
+
+      await tester.drag(
+        find.byType(CustomScrollView),
+        const Offset(0, -400),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Ruang Baca'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(StoryReadingPage), findsOneWidget);
     },
   );
 }

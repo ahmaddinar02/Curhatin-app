@@ -8,6 +8,7 @@ import '../widgets/mood_entry_sheet.dart';
 import '../widgets/mood_monthly_calendar_card.dart';
 import '../widgets/mood_period_navigator.dart';
 import '../widgets/mood_weekly_calendar_card.dart';
+import '../../../screens/profile.dart';
 import '../../../widgets/curhatin_bottom_nav.dart';
 
 /// Halaman Mood Tracker dengan filter 1 minggu (7 Hari) dan 1 bulan (30 Hari),
@@ -249,7 +250,9 @@ class _MoodTrackerPageState extends State<MoodTrackerPage> {
         activeIndex: 1,
         onHomeTap: () => Navigator.maybePop(context),
         onActivityTap: () {},
-        onProfileTap: () => _showFeedback('Halaman profil segera hadir'),
+        onProfileTap: () => Navigator.of(context).pushReplacement(
+          MaterialPageRoute(builder: (_) => const ProfilePage()),
+        ),
       ),
     );
   }

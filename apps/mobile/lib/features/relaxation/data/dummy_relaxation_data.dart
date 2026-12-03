@@ -194,6 +194,7 @@ class DummyRelaxationData {
           '**4. Berbicara dengan Seseorang**\nJangan pendam sendiri. Cerita kepada teman atau profesional.\n\n'
           '**5. Lakukan Hal yang Kamu Sukai**\nSisihkan waktu untuk hobi dan aktivitas yang membawa kebahagiaan.',
       readingMinutes: 5,
+      category: 'Kesehatan Mental',
     ),
     RelaxationStory(
       id: 'r2',
@@ -211,6 +212,48 @@ class DummyRelaxationData {
           '• Rasakan 1 rasa\n\n'
           'Teknik 5-4-3-2-1 ini membantu mengembalikan pikiranmu ke saat ini dan mengurangi kecemasan dengan cepat.',
       readingMinutes: 4,
+      category: 'Mindfulness',
+    ),
+    RelaxationStory(
+      id: 'r3',
+      title: 'Mengenal Batas Diri (Boundaries)',
+      author: 'Dr. Rina Kusuma, Psikolog',
+      excerpt:
+          'Mengatakan tidak dengan tenang adalah bentuk kepedulian terhadap energi dan ketenanganmu.',
+      content:
+          'Menetapkan batas diri bukan berarti egois. Justru batas yang sehat membantu kita tetap tulus saat hadir untuk orang lain.\n\n'
+          '**1. Kenali Batas Energimu**\nPerhatikan kapan tubuh dan pikiranmu mulai lelah sebelum memaksakan diri.\n\n'
+          '**2. Sampaikan dengan Jelas dan Lembut**\nKamu berhak menolak permintaan tanpa harus merasa bersalah berlebihan.\n\n'
+          '**3. Konsisten Menjaga Ruang Pribadi**\nSisihkan waktu setiap hari untuk benar-benar beristirahat dari tuntutan luar.',
+      readingMinutes: 4,
+      category: 'Refleksi Diri',
+    ),
+    RelaxationStory(
+      id: 'r4',
+      title: 'Cara Tenang Menghadapi Overthinking',
+      author: 'Tim Curhatin',
+      excerpt:
+          'Saat pikiran berputar tanpa henti, langkah kecil untuk kembali ke napas bisa menenangkan segalanya.',
+      content:
+          'Overthinking sering muncul ketika kita mencoba mengendalikan hal-hal yang belum terjadi.\n\n'
+          '**1. Sadari Pola Pikirannya**\nKatakan dalam hati bahwa pikiran hanyalah pikiran, bukan fakta yang pasti terjadi.\n\n'
+          '**2. Tuliskan di Kertas atau Jurnal**\nMemindahkan kekhawatiran ke tulisan membantu otak melihat masalah dengan lebih jernih.\n\n'
+          '**3. Fokus pada Satu Langkah Berikutnya**\nPilih satu hal kecil yang bisa kamu lakukan hari ini, lalu lepaskan sisanya.',
+      readingMinutes: 5,
+      category: 'Mindfulness',
+    ),
+    RelaxationStory(
+      id: 'r5',
+      title: 'Istirahat Bukan Berarti Malas',
+      author: 'Tim Curhatin',
+      excerpt:
+          'Berhenti sejenak memberi ruang bagi hati dan tubuh untuk pulih sebelum melangkah kembali.',
+      content:
+          'Di tengah kesibukan, kita sering merasa bersalah saat beristirahat. Padahal istirahat adalah bagian penting dari bertumbuh.\n\n'
+          '**1. Hargai Ritme Tubuhmu**\nTidak setiap hari harus berjalan dengan kecepatan penuh.\n\n'
+          '**2. Beri Izin untuk Melambat**\nMinum segelas air hangat, pejamkan mata sejenak, dan syukuri usaha yang sudah kamu lakukan hari ini.',
+      readingMinutes: 3,
+      category: 'Refleksi Diri',
     ),
   ];
 

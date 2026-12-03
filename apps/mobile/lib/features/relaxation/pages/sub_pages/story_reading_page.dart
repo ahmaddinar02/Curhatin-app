@@ -1,82 +1,240 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import '../../theme/relaxation_theme.dart';
 import '../../data/dummy_relaxation_data.dart';
 import '../../models/relaxation_content_model.dart';
+import '../../theme/relaxation_theme.dart';
 
-class StoryReadingPage extends StatelessWidget {
-  final bool isStory; // true = Ruang Cerita, false = Ruang Baca
+const Color _readingNavyDeep = Color(0xFF002677);
 
-  const StoryReadingPage({super.key, required this.isStory});
+/// Halaman Ruang Baca dengan background langit, hero maskot baca,
+/// filter kategori dropdown, dan daftar kartu artikel pada panel putih.
+class StoryReadingPage extends StatefulWidget {
+  final bool isStory;
+
+  const StoryReadingPage({super.key, this.isStory = false});
 
   @override
-  Widget build(BuildContext context) {
-    final items =
-        isStory ? DummyRelaxationData.stories : DummyRelaxationData.readings;
-    final title = isStory ? 'RUANG CERITA' : 'RUANG BACA';
-    final emoji = isStory ? '📖' : '📚';
+  State<StoryReadingPage> createState() => _StoryReadingPageState();
+}
 
-    return Scaffold(
-      backgroundColor: RelaxationColors.background,
-      appBar: _buildAppBar(context, title),
-      body: ListView(
-        padding: const EdgeInsets.only(top: 12, bottom: 32),
-        children: [
-          // Header banner
-          Container(
-            margin: const EdgeInsets.symmetric(horizontal: 16),
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: isStory
-                  ? RelaxationColors.story
-                  : RelaxationColors.reading,
-              borderRadius: BorderRadius.circular(14),
-            ),
-            child: Row(
-              children: [
-                Text(emoji, style: const TextStyle(fontSize: 36)),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        isStory ? 'Ruang Cerita' : 'Ruang Baca',
-                        style: RelaxationTextStyles.cardTitle,
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        isStory
-                            ? 'Temukan makna & ketenangan melalui cerita'
-                            : 'Inspirasi & wawasan untuk jiwa yang sehat',
-                        style: RelaxationTextStyles.cardDescription,
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 16),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Text(
-              isStory ? 'Pilih Cerita' : 'Pilih Artikel',
-              style: RelaxationTextStyles.sectionTitle,
-            ),
-          ),
-          const SizedBox(height: 8),
-          ...items.map((item) => _buildStoryCard(context, item)),
-        ],
+class _StoryReadingPageState extends State<StoryReadingPage> {
+  static const List<String> _categories = [
+    'Semua',
+    'Kesehatan Mental',
+    'Mindfulness',
+    'Refleksi Diri',
+  ];
+
+  String _selectedCategory = 'Semua';
+
+  List<RelaxationStory> get _allItems => widget.isStory
+      ? DummyRelaxationData.stories
+      : DummyRelaxationData.readings;
+
+  List<RelaxationStory> get _filteredItems {
+    final items = _allItems;
+    if (_selectedCategory == 'Semua') {
+      return items;
+    }
+    return items.where((item) => item.category == _selectedCategory).toList();
+  }
+
+  void _openArticle(RelaxationStory story) {
+    final headerTitle = widget.isStory ? 'Ruang Cerita' : 'Ruang Baca';
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => _StoryDetailPage(
+          story: story,
+          headerTitle: headerTitle,
+        ),
       ),
     );
   }
 
-  Widget _buildStoryCard(BuildContext context, RelaxationStory story) {
-    return GestureDetector(
-      onTap: () => _openReader(context, story),
+  @override
+  Widget build(BuildContext context) {
+    final pageTitle = widget.isStory ? 'Ruang Cerita' : 'Ruang Baca';
+    final sectionTitle = widget.isStory ? 'Semua Cerita' : 'Semua Bacaan';
+
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.dark,
+      child: Scaffold(
+        backgroundColor: RelaxationColors.heroGradientTop,
+        body: Stack(
+          children: [
+            const _ReadingBackground(),
+            SafeArea(
+              bottom: false,
+              child: CustomScrollView(
+                slivers: [
+                  SliverToBoxAdapter(
+                    child: _ReadingTopBar(title: pageTitle),
+                  ),
+                  SliverToBoxAdapter(child: _buildHeroMascot()),
+                  SliverFillRemaining(
+                    hasScrollBody: false,
+                    child: Container(
+                      width: double.infinity,
+                      decoration: const BoxDecoration(
+                        color: RelaxationColors.surfaceWhite,
+                        borderRadius: BorderRadius.vertical(
+                          top: Radius.circular(32),
+                        ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Color(0x140B256B),
+                            blurRadius: 18,
+                            offset: Offset(0, -4),
+                          ),
+                        ],
+                      ),
+                      padding: const EdgeInsets.fromLTRB(20, 22, 20, 28),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            crossAxisAlignment: CrossAxisAlignment.center,
+                            children: [
+                              Text(
+                                sectionTitle,
+                                style: const TextStyle(
+                                  fontFamily: 'Poppins',
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w700,
+                                  color: RelaxationColors.navy,
+                                ),
+                              ),
+                              _buildCategoryFilterDropdown(),
+                            ],
+                          ),
+                          const SizedBox(height: 16),
+                          Column(
+                            key: const Key('reading_article_list'),
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children:
+                                _filteredItems.map(_buildArticleCard).toList(),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildHeroMascot() {
+    final assetPath = widget.isStory
+        ? 'assets/image/maskot cerita.png'
+        : 'assets/image/maskot baca.png';
+    return Padding(
+      padding: const EdgeInsets.only(top: 6),
+      child: Center(
+        child: Image.asset(
+          assetPath,
+          height: 170,
+          fit: BoxFit.contain,
+          errorBuilder: (_, _, _) => const SizedBox(
+            height: 170,
+            child: Center(
+              child: Icon(
+                Icons.menu_book_rounded,
+                size: 72,
+                color: RelaxationColors.navy,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildCategoryFilterDropdown() {
+    return PopupMenuButton<String>(
+      key: const Key('reading_filter_dropdown'),
+      initialValue: _selectedCategory,
+      position: PopupMenuPosition.under,
+      offset: const Offset(0, 6),
+      color: RelaxationColors.surfaceWhite,
+      elevation: 6,
+      surfaceTintColor: Colors.transparent,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: const BorderSide(color: RelaxationColors.cardBorder),
+      ),
+      onSelected: (category) => setState(() => _selectedCategory = category),
+      itemBuilder: (_) => _categories.map((category) {
+        final isSelected = category == _selectedCategory;
+        return PopupMenuItem<String>(
+          key: Key('reading_filter_item_$category'),
+          value: category,
+          height: 42,
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                category,
+                style: TextStyle(
+                  fontFamily: 'Poppins',
+                  fontSize: 13,
+                  fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                  color: isSelected
+                      ? _readingNavyDeep
+                      : RelaxationColors.textPrimary,
+                ),
+              ),
+              if (isSelected) ...[
+                const SizedBox(width: 12),
+                const Icon(
+                  Icons.check_rounded,
+                  size: 16,
+                  color: _readingNavyDeep,
+                ),
+              ],
+            ],
+          ),
+        );
+      }).toList(),
       child: Container(
-        margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 5),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+        decoration: BoxDecoration(
+          color: _readingNavyDeep,
+          borderRadius: BorderRadius.circular(20),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              _selectedCategory,
+              style: const TextStyle(
+                fontFamily: 'Poppins',
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: Colors.white,
+              ),
+            ),
+            const SizedBox(width: 4),
+            const Icon(
+              Icons.keyboard_arrow_down_rounded,
+              size: 18,
+              color: Colors.white,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildArticleCard(RelaxationStory story) {
+    return GestureDetector(
+      onTap: () => _openArticle(story),
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 12),
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
           color: RelaxationColors.surfaceWhite,
@@ -93,43 +251,16 @@ class StoryReadingPage extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(story.title,
-                      style: RelaxationTextStyles.cardTitle),
-                ),
-                Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                  decoration: BoxDecoration(
-                    color: RelaxationColors.primarySurface,
-                    borderRadius: BorderRadius.circular(10),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      const Icon(Icons.access_time_rounded,
-                          size: 11, color: RelaxationColors.primary),
-                      const SizedBox(width: 3),
-                      Text(
-                        '${story.readingMinutes} mnt',
-                        style: const TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
-                          color: RelaxationColors.primary,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
+            Text(
+              story.title,
+              style: RelaxationTextStyles.cardTitle,
             ),
             const SizedBox(height: 4),
             Text(
               story.author,
-              style: RelaxationTextStyles.caption
-                  .copyWith(color: RelaxationColors.primary),
+              style: RelaxationTextStyles.caption.copyWith(
+                color: RelaxationColors.primary,
+              ),
             ),
             const SizedBox(height: 8),
             Text(
@@ -139,95 +270,77 @@ class StoryReadingPage extends StatelessWidget {
               overflow: TextOverflow.ellipsis,
             ),
             const SizedBox(height: 10),
-            Align(
-              alignment: Alignment.centerRight,
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text('Baca selengkapnya',
-                      style: RelaxationTextStyles.cardAction),
-                  const Icon(Icons.chevron_right_rounded,
-                      size: 16, color: RelaxationColors.primary),
-                ],
-              ),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                _ReadingCategoryChip(category: story.category),
+                const Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      'Baca selengkapnya',
+                      style: RelaxationTextStyles.cardAction,
+                    ),
+                    Icon(
+                      Icons.chevron_right_rounded,
+                      size: 16,
+                      color: RelaxationColors.navy,
+                    ),
+                  ],
+                ),
+              ],
             ),
           ],
         ),
       ),
     );
   }
+}
 
-  void _openReader(BuildContext context, RelaxationStory story) {
-    Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) => _StoryDetailPage(story: story),
-      ),
-    );
-  }
+class _ReadingBackground extends StatelessWidget {
+  const _ReadingBackground();
 
-  PreferredSizeWidget _buildAppBar(BuildContext context, String title) {
-    return AppBar(
-      backgroundColor: RelaxationColors.surfaceWhite,
-      elevation: 0,
-      surfaceTintColor: Colors.transparent,
-      systemOverlayStyle: SystemUiOverlayStyle.dark,
-      leading: Padding(
-        padding: const EdgeInsets.only(left: 12),
-        child: GestureDetector(
-          onTap: () => Navigator.of(context).pop(),
-          child: Container(
-            width: 40,
-            height: 40,
-            decoration: BoxDecoration(
-              color: Colors.white,
-              shape: BoxShape.circle,
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.08),
-                  blurRadius: 8,
-                  offset: const Offset(0, 2),
-                ),
+  @override
+  Widget build(BuildContext context) {
+    return Positioned.fill(
+      child: Image.asset(
+        'assets/image/Background_1.png',
+        fit: BoxFit.cover,
+        errorBuilder: (_, _, _) => const DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [
+                RelaxationColors.heroGradientTop,
+                RelaxationColors.heroGradientBottom,
               ],
             ),
-            child: const Icon(Icons.arrow_back_ios_new_rounded,
-                color: RelaxationColors.primary, size: 18),
           ),
         ),
-      ),
-      title: Text(title, style: RelaxationTextStyles.appBarTitle),
-      centerTitle: true,
-      bottom: PreferredSize(
-        preferredSize: const Size.fromHeight(1),
-        child: Divider(height: 1, color: RelaxationColors.divider),
       ),
     );
   }
 }
 
-// ── Detail pembaca ────────────────────────────────────────────────────────────
-class _StoryDetailPage extends StatelessWidget {
-  final RelaxationStory story;
+class _ReadingTopBar extends StatelessWidget {
+  final String title;
 
-  const _StoryDetailPage({required this.story});
+  const _ReadingTopBar({required this.title});
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: RelaxationColors.surfaceWhite,
-      appBar: AppBar(
-        backgroundColor: RelaxationColors.surfaceWhite,
-        elevation: 0,
-        surfaceTintColor: Colors.transparent,
-        systemOverlayStyle: SystemUiOverlayStyle.dark,
-        leading: Padding(
-          padding: const EdgeInsets.only(left: 12),
-          child: GestureDetector(
-            onTap: () => Navigator.of(context).pop(),
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 4),
+      child: Row(
+        children: [
+          GestureDetector(
+            onTap: () => Navigator.maybePop(context),
             child: Container(
               width: 40,
               height: 40,
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: RelaxationColors.surfaceWhite,
                 shape: BoxShape.circle,
                 boxShadow: [
                   BoxShadow(
@@ -237,50 +350,249 @@ class _StoryDetailPage extends StatelessWidget {
                   ),
                 ],
               ),
-              child: const Icon(Icons.arrow_back_ios_new_rounded,
-                  color: RelaxationColors.primary, size: 18),
+              child: const Icon(
+                Icons.arrow_back_ios_new_rounded,
+                color: RelaxationColors.navy,
+                size: 18,
+              ),
+            ),
+          ),
+          const SizedBox(width: 14),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                style: const TextStyle(
+                  fontFamily: 'Poppins',
+                  fontSize: 18,
+                  fontWeight: FontWeight.w800,
+                  color: RelaxationColors.navy,
+                ),
+              ),
+              const Text(
+                'POJOK RELAKSASI',
+                style: TextStyle(
+                  fontFamily: 'Poppins',
+                  fontSize: 10,
+                  fontWeight: FontWeight.w600,
+                  color: Color(0xFF476496),
+                  letterSpacing: 0.6,
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ReadingCategoryChip extends StatelessWidget {
+  final String category;
+
+  const _ReadingCategoryChip({required this.category});
+
+  @override
+  Widget build(BuildContext context) {
+    final Color backgroundColor;
+    final Color textColor;
+    switch (category) {
+      case 'Mindfulness':
+        backgroundColor = const Color(0xFFD6F5EC);
+        textColor = const Color(0xFF0F766E);
+        break;
+      case 'Refleksi Diri':
+        backgroundColor = const Color(0xFFEDE9FF);
+        textColor = const Color(0xFF5B21B6);
+        break;
+      default:
+        backgroundColor = const Color(0xFFD9EEFF);
+        textColor = const Color(0xFF1D62A8);
+    }
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+      decoration: BoxDecoration(
+        color: backgroundColor,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Text(
+        category,
+        style: TextStyle(
+          fontFamily: 'Poppins',
+          fontSize: 9.5,
+          fontWeight: FontWeight.w600,
+          color: textColor,
+        ),
+      ),
+    );
+  }
+}
+
+/// Halaman detail bacaan dengan tema langit & panel putih Pojok Relaksasi.
+class _StoryDetailPage extends StatelessWidget {
+  final RelaxationStory story;
+  final String headerTitle;
+
+  const _StoryDetailPage({
+    required this.story,
+    required this.headerTitle,
+  });
+
+  List<Widget> _buildFormattedContent(String content) {
+    final paragraphs = content.split('\n\n');
+    final widgets = <Widget>[];
+
+    for (final raw in paragraphs) {
+      final paragraph = raw.trim();
+      if (paragraph.isEmpty) continue;
+
+      if (paragraph.startsWith('**')) {
+        final closingIndex = paragraph.indexOf('**', 2);
+        if (closingIndex != -1) {
+          final heading = paragraph.substring(2, closingIndex).trim();
+          final body = paragraph.substring(closingIndex + 2).trim();
+          widgets.add(
+            Padding(
+              padding: const EdgeInsets.only(top: 6, bottom: 4),
+              child: Text(
+                heading,
+                style: const TextStyle(
+                  fontFamily: 'Poppins',
+                  fontSize: 14.5,
+                  fontWeight: FontWeight.w700,
+                  color: RelaxationColors.navy,
+                ),
+              ),
+            ),
+          );
+          if (body.isNotEmpty) {
+            widgets.add(
+              Padding(
+                padding: const EdgeInsets.only(bottom: 14),
+                child: Text(
+                  body,
+                  style: const TextStyle(
+                    fontFamily: 'Poppins',
+                    fontSize: 13.5,
+                    color: RelaxationColors.textPrimary,
+                    height: 1.65,
+                  ),
+                ),
+              ),
+            );
+          }
+          continue;
+        }
+      }
+
+      widgets.add(
+        Padding(
+          padding: const EdgeInsets.only(bottom: 14),
+          child: Text(
+            paragraph,
+            style: const TextStyle(
+              fontFamily: 'Poppins',
+              fontSize: 13.5,
+              color: RelaxationColors.textPrimary,
+              height: 1.65,
             ),
           ),
         ),
-        bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(1),
-          child: Divider(height: 1, color: RelaxationColors.divider),
-        ),
-      ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+      );
+    }
+
+    return widgets;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.dark,
+      child: Scaffold(
+        backgroundColor: RelaxationColors.heroGradientTop,
+        body: Stack(
           children: [
-            Text(story.title,
-                style: const TextStyle(
-                  fontSize: 22,
-                  fontWeight: FontWeight.w800,
-                  color: RelaxationColors.textPrimary,
-                  height: 1.3,
-                )),
-            const SizedBox(height: 8),
-            Row(
-              children: [
-                const Icon(Icons.person_outline,
-                    size: 14, color: RelaxationColors.primary),
-                const SizedBox(width: 4),
-                Text(story.author,
-                    style: RelaxationTextStyles.caption
-                        .copyWith(color: RelaxationColors.primary)),
-                const SizedBox(width: 12),
-                const Icon(Icons.access_time_outlined,
-                    size: 14, color: RelaxationColors.textTertiary),
-                const SizedBox(width: 4),
-                Text('${story.readingMinutes} menit membaca',
-                    style: RelaxationTextStyles.caption),
-              ],
+            const _ReadingBackground(),
+            SafeArea(
+              bottom: false,
+              child: CustomScrollView(
+                slivers: [
+                  SliverToBoxAdapter(
+                    child: _ReadingTopBar(title: headerTitle),
+                  ),
+                  SliverFillRemaining(
+                    hasScrollBody: false,
+                    child: Container(
+                      width: double.infinity,
+                      margin: const EdgeInsets.only(top: 12),
+                      decoration: const BoxDecoration(
+                        color: RelaxationColors.surfaceWhite,
+                        borderRadius: BorderRadius.vertical(
+                          top: Radius.circular(32),
+                        ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Color(0x140B256B),
+                            blurRadius: 18,
+                            offset: Offset(0, -4),
+                          ),
+                        ],
+                      ),
+                      padding: const EdgeInsets.fromLTRB(22, 24, 22, 32),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Align(
+                            alignment: Alignment.centerLeft,
+                            child: _ReadingCategoryChip(category: story.category),
+                          ),
+                          const SizedBox(height: 14),
+                          Text(
+                            story.title,
+                            style: const TextStyle(
+                              fontFamily: 'Poppins',
+                              fontSize: 20,
+                              fontWeight: FontWeight.w800,
+                              color: RelaxationColors.navy,
+                              height: 1.35,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          Row(
+                            children: [
+                              const Icon(
+                                Icons.person_outline_rounded,
+                                size: 15,
+                                color: Color(0xFF476496),
+                              ),
+                              const SizedBox(width: 6),
+                              Text(
+                                story.author,
+                                style: const TextStyle(
+                                  fontFamily: 'Poppins',
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                  color: Color(0xFF476496),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 16),
+                          const Divider(
+                            height: 1,
+                            color: Color(0xFFE6ECF5),
+                          ),
+                          const SizedBox(height: 18),
+                          ..._buildFormattedContent(story.content),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
             ),
-            const SizedBox(height: 20),
-            Divider(color: RelaxationColors.divider),
-            const SizedBox(height: 16),
-            Text(story.content, style: RelaxationTextStyles.bodyText),
-            const SizedBox(height: 40),
           ],
         ),
       ),

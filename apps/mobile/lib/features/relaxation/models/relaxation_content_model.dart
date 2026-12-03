@@ -41,6 +41,7 @@ class RelaxationStory {
   final String excerpt;
   final String content;
   final int readingMinutes;
+  final String category;
 
   const RelaxationStory({
     required this.id,
@@ -49,6 +50,7 @@ class RelaxationStory {
     required this.excerpt,
     required this.content,
     required this.readingMinutes,
+    this.category = 'Kesehatan Mental',
   });
 }
 
