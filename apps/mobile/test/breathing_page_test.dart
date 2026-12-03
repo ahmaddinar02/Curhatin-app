@@ -1,3 +1,4 @@
+import 'package:curhatin/features/relaxation/pages/sub_pages/breathing_complete_page.dart';
 import 'package:curhatin/features/relaxation/pages/sub_pages/breathing_page.dart';
 import 'package:curhatin/features/relaxation/pages/sub_pages/story_reading_page.dart';
 import 'package:flutter/material.dart';
@@ -5,7 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   testWidgets(
-    'BreathingPage menampilkan UI awal sesuai desain referensi',
+    'BreathingPage menampilkan hitungan mundur 01:00, 03:00, dan 05:00 sesuai durasi yang dipilih',
     (WidgetTester tester) async {
       await tester.pumpWidget(
         const MaterialApp(
@@ -30,19 +31,30 @@ void main() {
       expect(find.text('POJOK RELAKSASI'), findsOneWidget);
       expect(find.text('PERNAPASAN'), findsOneWidget);
       expect(find.text('Tarik Napas'), findsOneWidget);
-      expect(find.text('00:04'), findsOneWidget);
-      expect(find.text('Tarik'), findsOneWidget);
-      expect(find.text('Tahan'), findsOneWidget);
-      expect(find.text('Hembuskan'), findsOneWidget);
-      expect(find.text('1 mnt'), findsOneWidget);
-      expect(find.text('3 mnt'), findsOneWidget);
-      expect(find.text('5 mnt'), findsOneWidget);
-      expect(find.text('Mulai Latihan'), findsOneWidget);
+      expect(find.text('01:00'), findsOneWidget);
+
+      await tester.drag(
+        find.byType(CustomScrollView),
+        const Offset(0, -150),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('3 mnt'));
+      await tester.pumpAndSettle();
+      expect(find.text('03:00'), findsOneWidget);
+
+      await tester.tap(find.text('5 mnt'));
+      await tester.pumpAndSettle();
+      expect(find.text('05:00'), findsOneWidget);
+
+      await tester.tap(find.text('1 mnt'));
+      await tester.pumpAndSettle();
+      expect(find.text('01:00'), findsOneWidget);
     },
   );
 
   testWidgets(
-    'Latihan pernapasan selesai menampilkan BreathingCompleteView sesuai desain',
+    'Hitungan mundur berjalan hingga 00:00 lalu mengarahkan ke BreathingCompletePage',
     (WidgetTester tester) async {
       await tester.pumpWidget(
         const MaterialApp(
@@ -53,6 +65,8 @@ void main() {
         ),
       );
 
+      expect(find.text('00:12'), findsOneWidget);
+
       await tester.drag(
         find.byType(CustomScrollView),
         const Offset(0, -150),
@@ -62,23 +76,28 @@ void main() {
       await tester.pump();
       expect(find.text('Hentikan Latihan'), findsOneWidget);
 
-      // Tunggu 12 tick (12 * 50ms = 600ms) + buffer agar sesi selesai
-      await tester.pump(const Duration(milliseconds: 700));
+      // Setelah beberapa tick, timer mundur berkurang
+      await tester.pump(const Duration(milliseconds: 160));
+      expect(find.text('00:12'), findsNothing);
+
+      // Tunggu sisa durasi sampai selesai (12 * 50ms = 600ms total)
+      await tester.pump(const Duration(milliseconds: 600));
       await tester.pumpAndSettle();
 
+      expect(find.byType(BreathingCompletePage), findsOneWidget);
+      expect(find.byType(BreathingPage), findsNothing);
       expect(find.text('Luar Biasa, Kamu Berhasil!'), findsOneWidget);
-      expect(find.text('PIKIRAN TENANG, JIWA SEHAT'), findsOneWidget);
+      expect(find.text('00:12'), findsOneWidget);
       expect(find.text('Menit Sesi'), findsOneWidget);
       expect(find.text('Siklus Napas'), findsOneWidget);
       expect(find.text('Beruntun 🔥'), findsOneWidget);
-      expect(find.text('Pojok Relaksasi Lainnya'), findsOneWidget);
       expect(find.text('Ruang Cerita'), findsOneWidget);
       expect(find.text('Selesai'), findsOneWidget);
     },
   );
 
   testWidgets(
-    'Mengetuk kartu Ruang Cerita pada layar selesai membuka StoryReadingPage',
+    'Mengetuk kartu Ruang Cerita pada BreathingCompletePage tidak membuka halaman maupun notifikasi',
     (WidgetTester tester) async {
       await tester.pumpWidget(
         const MaterialApp(
@@ -106,7 +125,9 @@ void main() {
       await tester.tap(find.text('Ruang Cerita'));
       await tester.pumpAndSettle();
 
-      expect(find.byType(StoryReadingPage), findsOneWidget);
+      expect(find.byType(BreathingCompletePage), findsOneWidget);
+      expect(find.byType(StoryReadingPage), findsNothing);
+      expect(find.byType(SnackBar), findsNothing);
     },
   );
 }

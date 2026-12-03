@@ -1,5 +1,7 @@
 import 'package:curhatin/features/relaxation/pages/relaxation_page.dart';
 import 'package:curhatin/features/relaxation/pages/sub_pages/meditation_page.dart';
+import 'package:curhatin/features/relaxation/pages/sub_pages/music_relaxation_page.dart';
+import 'package:curhatin/features/relaxation/pages/sub_pages/story_reading_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -54,6 +56,46 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(MeditationPage), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'Mengetuk kartu Ruang Cerita pada RelaxationPage tidak membuka halaman maupun notifikasi',
+    (WidgetTester tester) async {
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: RelaxationPage(),
+        ),
+      );
+
+      await tester.drag(
+        find.byType(CustomScrollView),
+        const Offset(0, -300),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Ruang Cerita'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(RelaxationPage), findsOneWidget);
+      expect(find.byType(StoryReadingPage), findsNothing);
+      expect(find.byType(SnackBar), findsNothing);
+    },
+  );
+
+  testWidgets(
+    'Mengetuk kartu Musik Relaksasi membuka MusicRelaxationPage',
+    (WidgetTester tester) async {
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: RelaxationPage(),
+        ),
+      );
+
+      await tester.tap(find.text('Musik Relaksasi'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(MusicRelaxationPage), findsOneWidget);
     },
   );
 }

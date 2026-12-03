@@ -1,0 +1,271 @@
+import 'package:curhatin/features/relaxation/pages/sub_pages/music_relaxation_page.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_test/flutter_test.dart';
+
+void main() {
+  testWidgets(
+    'MusicRelaxationPage menampilkan Background_1, maskot musik, semua daftar lagu, status aktif Faint, dan mini-player',
+    (WidgetTester tester) async {
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: MusicRelaxationPage(),
+        ),
+      );
+
+      void expectAsset(String assetPath) {
+        final finder = find.byWidgetPredicate(
+          (w) =>
+              w is Image &&
+              w.image is AssetImage &&
+              (w.image as AssetImage).assetName == assetPath,
+        );
+        expect(finder, findsOneWidget);
+      }
+
+      expectAsset('assets/image/Background_1.png');
+      expectAsset('assets/image/maskot musik.png');
+
+      expect(find.text('Musik Relaksasi'), findsOneWidget);
+      expect(find.text('POJOK RELAKSASI'), findsOneWidget);
+      expect(find.text('Semua Audio'), findsOneWidget);
+      expect(find.byKey(const Key('genre_filter_Semua')), findsOneWidget);
+      expect(find.byKey(const Key('genre_filter_Semangat')), findsOneWidget);
+      expect(find.byKey(const Key('genre_filter_Tenang')), findsOneWidget);
+      expect(find.byKey(const Key('genre_filter_Pop')), findsOneWidget);
+
+      final miniPlayer = find.byKey(const Key('music_mini_player'));
+      expect(miniPlayer, findsOneWidget);
+      expect(
+        find.descendant(of: miniPlayer, matching: find.text('Faint')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: miniPlayer, matching: find.text('Linkin Park')),
+        findsOneWidget,
+      );
+
+      // Status awal aktif pada lagu pertama (Faint): equalizer & pause muncul di kartu dan mini-player
+      expect(find.byIcon(Icons.graphic_eq_rounded), findsNWidgets(2));
+      expect(find.byIcon(Icons.pause_rounded), findsNWidgets(2));
+
+      const expectedTitles = [
+        'Faint',
+        'Numb',
+        'New Divide',
+        "What I've Done",
+        'In the End',
+        'So Far Away',
+        'Crawling',
+      ];
+
+      for (final title in expectedTitles) {
+        await tester.scrollUntilVisible(
+          find.text(title).first,
+          150,
+          scrollable: find.byType(Scrollable).first,
+        );
+        expect(find.text(title), findsAtLeastNWidgets(1));
+      }
+    },
+  );
+
+  testWidgets(
+    'Mengetuk lagu Numb mengganti lagu aktif pada mini-player dan tombol pause/play melakukan sinkronisasi',
+    (WidgetTester tester) async {
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: MusicRelaxationPage(),
+        ),
+      );
+
+      await tester.scrollUntilVisible(
+        find.text('Numb'),
+        150,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.tap(find.text('Numb'));
+      await tester.pump();
+
+      final miniPlayer = find.byKey(const Key('music_mini_player'));
+      expect(
+        find.descendant(of: miniPlayer, matching: find.text('Numb')),
+        findsOneWidget,
+      );
+      expect(find.byIcon(Icons.pause_rounded), findsNWidgets(2));
+      expect(find.byType(SnackBar), findsNothing);
+
+      await tester.tap(find.byKey(const Key('mini_player_play_pause')));
+      await tester.pump();
+
+      expect(find.byIcon(Icons.pause_rounded), findsNothing);
+      expect(find.byIcon(Icons.play_arrow_rounded), findsNWidgets(2));
+
+      await tester.tap(find.byKey(const Key('mini_player_play_pause')));
+      await tester.pump();
+
+      expect(find.byIcon(Icons.pause_rounded), findsNWidgets(2));
+    },
+  );
+
+  testWidgets(
+    'Mengetuk tombol opsi mini-player membuka bottom sheet dan memilih Putar Lagu Berikutnya berpindah ke Numb',
+    (WidgetTester tester) async {
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: MusicRelaxationPage(),
+        ),
+      );
+
+      await tester.tap(find.byKey(const Key('mini_player_more')));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Putar Lagu Berikutnya'), findsOneWidget);
+      expect(find.text('Jeda'), findsOneWidget);
+
+      await tester.tap(find.text('Putar Lagu Berikutnya'));
+      await tester.pumpAndSettle();
+
+      final miniPlayer = find.byKey(const Key('music_mini_player'));
+      expect(
+        find.descendant(of: miniPlayer, matching: find.text('Numb')),
+        findsOneWidget,
+      );
+      expect(find.byIcon(Icons.pause_rounded), findsNWidgets(2));
+    },
+  );
+
+  testWidgets(
+    'Filter Tenang hanya menampilkan lagu bergenre Tenang dan memperbarui mini-player saat diputar',
+    (WidgetTester tester) async {
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: MusicRelaxationPage(),
+        ),
+      );
+
+      final tenangChip = find.byKey(const Key('genre_filter_Tenang'));
+      await tester.ensureVisible(tenangChip);
+      await tester.tap(tenangChip);
+      await tester.pump();
+
+      final trackList = find.byKey(const Key('music_track_list'));
+      expect(
+        find.descendant(
+            of: trackList, matching: find.text('Hujan di Jendela')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: trackList, matching: find.text('Senja yang Teduh')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: trackList, matching: find.text('Ombak Malam')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: trackList, matching: find.text('Angin Pagi')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: trackList, matching: find.text('Faint')),
+        findsNothing,
+      );
+      expect(
+        find.descendant(
+            of: trackList, matching: find.text('Hati-Hati di Jalan')),
+        findsNothing,
+      );
+
+      final hujanCard = find.descendant(
+        of: trackList,
+        matching: find.text('Hujan di Jendela'),
+      );
+      await tester.ensureVisible(hujanCard);
+      await tester.tap(hujanCard);
+      await tester.pump();
+
+      final miniPlayer = find.byKey(const Key('music_mini_player'));
+      expect(
+        find.descendant(
+            of: miniPlayer, matching: find.text('Hujan di Jendela')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: miniPlayer, matching: find.text('Alunan Alam')),
+        findsOneWidget,
+      );
+    },
+  );
+
+  testWidgets(
+    'Filter Pop menampilkan lagu Pop, memperbarui mini-player ke Fix You, dan filter Semua memulihkan daftar penuh',
+    (WidgetTester tester) async {
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: MusicRelaxationPage(),
+        ),
+      );
+
+      final popChip = find.byKey(const Key('genre_filter_Pop'));
+      await tester.ensureVisible(popChip);
+      await tester.tap(popChip);
+      await tester.pump();
+
+      final trackList = find.byKey(const Key('music_track_list'));
+      expect(
+        find.descendant(
+            of: trackList, matching: find.text('Hati-Hati di Jalan')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: trackList, matching: find.text('Monokrom')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: trackList, matching: find.text('Fix You')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: trackList, matching: find.text('Yellow')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: trackList, matching: find.text('Numb')),
+        findsNothing,
+      );
+      expect(
+        find.descendant(
+            of: trackList, matching: find.text('Hujan di Jendela')),
+        findsNothing,
+      );
+
+      final fixYouCard = find.descendant(
+        of: trackList,
+        matching: find.text('Fix You'),
+      );
+      await tester.ensureVisible(fixYouCard);
+      await tester.tap(fixYouCard);
+      await tester.pump();
+
+      final miniPlayer = find.byKey(const Key('music_mini_player'));
+      expect(
+        find.descendant(of: miniPlayer, matching: find.text('Fix You')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: miniPlayer, matching: find.text('Coldplay')),
+        findsOneWidget,
+      );
+
+      final semuaChip = find.byKey(const Key('genre_filter_Semua'));
+      await tester.ensureVisible(semuaChip);
+      await tester.tap(semuaChip);
+      await tester.pump();
+
+      expect(
+        find.descendant(of: trackList, matching: find.text('Faint')),
+        findsOneWidget,
+      );
+    },
+  );
+}

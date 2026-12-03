@@ -28,8 +28,7 @@ class RelaxationPage extends StatelessWidget {
         page = const BreathingPage();
         break;
       case RelaxationType.story:
-        page = const StoryReadingPage(isStory: true);
-        break;
+        return;
       case RelaxationType.reading:
         page = const StoryReadingPage(isStory: false);
         break;

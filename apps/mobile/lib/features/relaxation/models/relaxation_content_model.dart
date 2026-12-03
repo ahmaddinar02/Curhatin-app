@@ -51,3 +51,19 @@ class RelaxationStory {
     required this.readingMinutes,
   });
 }
+
+class RelaxationMusicTrack {
+  final String id;
+  final String title;
+  final String artist;
+  final String category;
+  final String duration;
+
+  const RelaxationMusicTrack({
+    required this.id,
+    required this.title,
+    required this.artist,
+    required this.category,
+    required this.duration,
+  });
+}

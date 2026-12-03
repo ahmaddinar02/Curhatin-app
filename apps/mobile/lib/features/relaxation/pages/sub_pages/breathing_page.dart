@@ -2,12 +2,11 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../theme/relaxation_theme.dart';
-import '../../widgets/breathing_complete_view.dart';
-import 'story_reading_page.dart';
+import 'breathing_complete_page.dart';
 
 enum _BreathPhase { idle, inhale, hold, exhale }
 
-/// Halaman latihan pernapasan Pojok Relaksasi.
+/// Halaman latihan pernapasan Pojok Relaksasi dengan timer mundur 1, 3, atau 5 menit.
 class BreathingPage extends StatefulWidget {
   final Duration tickDuration;
   final int? overrideTotalSeconds;
@@ -31,9 +30,9 @@ class _BreathingPageState extends State<BreathingPage>
   static const Color _navyDeep = Color(0xFF002677);
 
   int _selectedMinutes = 1;
+  bool _useOverrideSeconds = false;
   _BreathPhase _phase = _BreathPhase.idle;
   bool _isRunning = false;
-  bool _isCompleted = false;
   int _phaseSecondsLeft = _inhaleSeconds;
   int _sessionSecondsRemaining = 60;
   int _elapsedSeconds = 0;
@@ -43,11 +42,15 @@ class _BreathingPageState extends State<BreathingPage>
   late AnimationController _animController;
   late Animation<double> _scaleAnim;
 
+  int get _configuredTotalSeconds => _useOverrideSeconds
+      ? widget.overrideTotalSeconds!
+      : (_selectedMinutes * 60);
+
   @override
   void initState() {
     super.initState();
-    _sessionSecondsRemaining =
-        widget.overrideTotalSeconds ?? (_selectedMinutes * 60);
+    _useOverrideSeconds = widget.overrideTotalSeconds != null;
+    _sessionSecondsRemaining = _configuredTotalSeconds;
     _animController = AnimationController(
       vsync: this,
       duration: widget.tickDuration * _inhaleSeconds,
@@ -64,15 +67,20 @@ class _BreathingPageState extends State<BreathingPage>
     super.dispose();
   }
 
+  String _formatSessionTime(int totalSeconds) {
+    final safe = totalSeconds < 0 ? 0 : totalSeconds;
+    final minutes = (safe ~/ 60).toString().padLeft(2, '0');
+    final seconds = (safe % 60).toString().padLeft(2, '0');
+    return '$minutes:$seconds';
+  }
+
   void _startSession() {
     _timer?.cancel();
     setState(() {
       _isRunning = true;
-      _isCompleted = false;
       _phase = _BreathPhase.inhale;
       _phaseSecondsLeft = _inhaleSeconds;
-      _sessionSecondsRemaining =
-          widget.overrideTotalSeconds ?? (_selectedMinutes * 60);
+      _sessionSecondsRemaining = _configuredTotalSeconds;
       _elapsedSeconds = 0;
       _completedCycles = 0;
     });
@@ -87,20 +95,25 @@ class _BreathingPageState extends State<BreathingPage>
   }
 
   void _onTick() {
+    final nextElapsed = _elapsedSeconds + 1;
+    final nextRemaining = _sessionSecondsRemaining - 1;
+    final nextPhaseLeft = _phaseSecondsLeft - 1;
+    var nextCycles = _completedCycles;
+
+    if (nextPhaseLeft <= 0 && _phase == _BreathPhase.exhale) {
+      nextCycles++;
+    }
+
+    if (nextRemaining <= 0) {
+      _completeSession(nextElapsed, nextCycles);
+      return;
+    }
+
     setState(() {
-      _elapsedSeconds++;
-      _sessionSecondsRemaining--;
-      _phaseSecondsLeft--;
-
-      if (_phaseSecondsLeft <= 0 && _phase == _BreathPhase.exhale) {
-        _completedCycles++;
-      }
-
-      if (_sessionSecondsRemaining <= 0) {
-        _completeSession();
-        return;
-      }
-
+      _elapsedSeconds = nextElapsed;
+      _sessionSecondsRemaining = nextRemaining;
+      _phaseSecondsLeft = nextPhaseLeft;
+      _completedCycles = nextCycles;
       if (_phaseSecondsLeft <= 0) {
         _advancePhase();
       }
@@ -130,14 +143,28 @@ class _BreathingPageState extends State<BreathingPage>
     }
   }
 
-  void _completeSession() {
+  void _completeSession(int finalElapsed, int finalCycles) {
     _timer?.cancel();
     _animController.stop();
-    _isRunning = false;
-    _isCompleted = true;
-    if (_completedCycles == 0) {
-      _completedCycles = 1;
-    }
+    final safeCycles = finalCycles == 0 ? 1 : finalCycles;
+    setState(() {
+      _elapsedSeconds = finalElapsed;
+      _sessionSecondsRemaining = 0;
+      _phaseSecondsLeft = 0;
+      _completedCycles = safeCycles;
+      _isRunning = false;
+    });
+
+    if (!mounted) return;
+    Navigator.of(context).pushReplacement(
+      MaterialPageRoute(
+        builder: (_) => BreathingCompletePage(
+          elapsedSeconds: finalElapsed,
+          completedCycles: safeCycles,
+          streakDays: 4,
+        ),
+      ),
+    );
   }
 
   void _stopSession() {
@@ -148,8 +175,7 @@ class _BreathingPageState extends State<BreathingPage>
       _isRunning = false;
       _phase = _BreathPhase.idle;
       _phaseSecondsLeft = _inhaleSeconds;
-      _sessionSecondsRemaining =
-          widget.overrideTotalSeconds ?? (_selectedMinutes * 60);
+      _sessionSecondsRemaining = _configuredTotalSeconds;
     });
   }
 
@@ -158,9 +184,9 @@ class _BreathingPageState extends State<BreathingPage>
       _stopSession();
     }
     setState(() {
+      _useOverrideSeconds = false;
       _selectedMinutes = minutes;
-      _sessionSecondsRemaining =
-          widget.overrideTotalSeconds ?? (_selectedMinutes * 60);
+      _sessionSecondsRemaining = minutes * 60;
     });
   }
 
@@ -218,22 +244,7 @@ class _BreathingPageState extends State<BreathingPage>
                           top: Radius.circular(32),
                         ),
                       ),
-                      child: _isCompleted
-                          ? BreathingCompleteView(
-                              elapsedSeconds: _elapsedSeconds,
-                              completedCycles: _completedCycles,
-                              streakDays: 4,
-                              onOpenStoryRoom: () {
-                                Navigator.of(context).pushReplacement(
-                                  MaterialPageRoute(
-                                    builder: (_) =>
-                                        const StoryReadingPage(isStory: true),
-                                  ),
-                                );
-                              },
-                              onFinish: () => Navigator.maybePop(context),
-                            )
-                          : _buildExerciseBody(),
+                      child: _buildExerciseBody(),
                     ),
                   ),
                 ],
@@ -304,8 +315,7 @@ class _BreathingPageState extends State<BreathingPage>
   }
 
   Widget _buildExerciseBody() {
-    final formattedSeconds =
-        '00:${_phaseSecondsLeft.clamp(0, 99).toString().padLeft(2, '0')}';
+    final formattedSessionTime = _formatSessionTime(_sessionSecondsRemaining);
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 22, 20, 28),
@@ -314,7 +324,7 @@ class _BreathingPageState extends State<BreathingPage>
         children: [
           _buildHeaderBanner(),
           const SizedBox(height: 24),
-          _buildBreathingCircle(formattedSeconds),
+          _buildBreathingCircle(formattedSessionTime),
           const SizedBox(height: 22),
           _buildPhaseIndicatorPill(),
           const SizedBox(height: 18),
@@ -383,7 +393,7 @@ class _BreathingPageState extends State<BreathingPage>
     );
   }
 
-  Widget _buildBreathingCircle(String formattedSeconds) {
+  Widget _buildBreathingCircle(String formattedSessionTime) {
     return SizedBox(
       width: 248,
       height: 248,
@@ -439,7 +449,7 @@ class _BreathingPageState extends State<BreathingPage>
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  formattedSeconds,
+                  formattedSessionTime,
                   style: const TextStyle(
                     fontFamily: 'Poppins',
                     fontSize: 30,
