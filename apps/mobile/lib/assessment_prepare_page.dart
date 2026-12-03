@@ -3,20 +3,16 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import 'assesment_soal1.dart';
+
 /// Halaman persiapan asesmen Curhatin (frame desain "LP AM2").
 ///
 /// Semua elemen diposisikan ABSOLUT memakai satuan "px frame desain"
 /// 354 x 769 (hasil ukur langsung dari gambar UI), lalu diskalakan ke layar.
-/// Jadi layout-nya sama persis dengan desain di semua ukuran HP.
 ///
 /// Asset (assets/images/), daftarkan di pubspec.yaml:
 ///   logo_curhatin_putih.png -> logo di atas
 ///   assesment_logo2.png     -> maskot pose bertopang dagu (PNG transparan)
-///   assessment_bg.png       -> (OPSIONAL, DISARANKAN) background blob hasil
-///                              ekspor dari desain tanpa konten. Kalau file
-///                              ini ada, dipakai langsung sehingga blob 100%
-///                              sama dengan desain. Kalau tidak ada, blob
-///                              digambar lewat kode (pendekatan).
 class AssessmentPreparePage extends StatelessWidget {
   const AssessmentPreparePage({super.key});
 
@@ -72,15 +68,8 @@ class AssessmentPreparePage extends StatelessWidget {
             return Stack(
               fit: StackFit.expand,
               children: [
-                // Background blob
-                Positioned.fill(
-                  child: Image.asset(
-                    'assets/images/assessment_bg.png',
-                    fit: BoxFit.cover,
-                    alignment: Alignment.center,
-                    errorBuilder: (_, _, _) => _PaintedBlobs(scale: bs),
-                  ),
-                ),
+                // Background blob (digambar lewat kode)
+                Positioned.fill(child: _PaintedBlobs(scale: bs)),
 
                 // Konten
                 Positioned.fill(
@@ -331,15 +320,37 @@ class AssessmentPreparePage extends StatelessWidget {
             label: 'Mulai',
             icon: Icons.arrow_forward_rounded,
             iconFirst: false,
-            onPressed: _onStart,
+            onPressed: () => _onStart(context),
           ),
         ),
       ],
     );
   }
 
-  static void _onStart() {
-    // TODO: navigasi ke halaman pertanyaan asesmen.
+  /// Pindah ke halaman pertanyaan asesmen (soal 1).
+  static void _onStart(BuildContext context) {
+    Navigator.of(context).push(
+      PageRouteBuilder(
+        transitionDuration: const Duration(milliseconds: 350),
+        pageBuilder: (_, _, _) => const AssesmentSoal1(),
+        transitionsBuilder: (_, animation, _, child) {
+          final curved = CurvedAnimation(
+            parent: animation,
+            curve: Curves.easeOutCubic,
+          );
+          return FadeTransition(
+            opacity: curved,
+            child: SlideTransition(
+              position: Tween<Offset>(
+                begin: const Offset(0.08, 0),
+                end: Offset.zero,
+              ).animate(curved),
+              child: child,
+            ),
+          );
+        },
+      ),
+    );
   }
 
   // ------------------------------------------------------------------
@@ -533,7 +544,7 @@ class _GradientButton extends StatelessWidget {
 }
 
 // ======================================================================
-// Fallback: blob digambar lewat kode (dipakai bila assessment_bg.png tidak ada)
+// Blob dekorasi digambar lewat kode
 // Koordinat dalam px frame desain; menempel di sudut layar asli.
 // ======================================================================
 class _PaintedBlobs extends StatelessWidget {
