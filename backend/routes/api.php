@@ -3,6 +3,7 @@
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\ForumController;
 use App\Http\Controllers\JournalController;
 
 /*
@@ -24,6 +25,15 @@ Route::put('/journals/{id}', [JournalController::class, 'update']);
 Route::delete('/journals/{id}', [JournalController::class, 'destroy']);
 Route::post('/journals/{id}/restore', [JournalController::class, 'restore']);
 Route::delete('/journals/{id}/permanent', [JournalController::class, 'forceDelete']);
+
+// === FORUM DISKUSI ROUTES (Hanya untuk akun aktif dengan role 'user') ===
+Route::prefix('forum')->middleware('role.user')->group(function () {
+    Route::get('/posts', [ForumController::class, 'index']);
+    Route::post('/posts', [ForumController::class, 'store']);
+    Route::post('/posts/{id}/like', [ForumController::class, 'toggleLike']);
+    Route::get('/posts/{id}/comments', [ForumController::class, 'comments']);
+    Route::post('/posts/{id}/comments', [ForumController::class, 'storeComment']);
+});
 
 // === PROTECTED ROUTES (Sanctum) ===
 Route::middleware('auth:sanctum')->group(function () {
