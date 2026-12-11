@@ -40,7 +40,7 @@ class _StoryReadingPageState extends State<StoryReadingPage> {
   }
 
   void _openArticle(RelaxationStory story) {
-    final headerTitle = widget.isStory ? 'Ruang Cerita' : 'Ruang Baca';
+    final headerTitle = widget.isStory ? 'Ruang Cerita' : 'Ruang Pustaka';
     Navigator.of(context).push(
       MaterialPageRoute(
         builder: (_) => _StoryDetailPage(
@@ -53,8 +53,9 @@ class _StoryReadingPageState extends State<StoryReadingPage> {
 
   @override
   Widget build(BuildContext context) {
-    final pageTitle = widget.isStory ? 'Ruang Cerita' : 'Ruang Baca';
-    final sectionTitle = widget.isStory ? 'Semua Cerita' : 'Semua Bacaan';
+    final pageTitle = widget.isStory ? 'Ruang Cerita' : 'Ruang Pustaka';
+    final sectionTitle =
+        widget.isStory ? 'Semua Cerita' : 'Daftar Ruang Pustaka';
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.dark,
@@ -96,15 +97,18 @@ class _StoryReadingPageState extends State<StoryReadingPage> {
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             crossAxisAlignment: CrossAxisAlignment.center,
                             children: [
-                              Text(
-                                sectionTitle,
-                                style: const TextStyle(
-                                  fontFamily: 'Poppins',
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w700,
-                                  color: RelaxationColors.navy,
+                              Expanded(
+                                child: Text(
+                                  sectionTitle,
+                                  style: const TextStyle(
+                                    fontFamily: 'Poppins',
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w700,
+                                    color: RelaxationColors.navy,
+                                  ),
                                 ),
                               ),
+                              const SizedBox(width: 10),
                               _buildCategoryFilterDropdown(),
                             ],
                           ),
@@ -134,18 +138,24 @@ class _StoryReadingPageState extends State<StoryReadingPage> {
         : 'assets/image/maskot baca.png';
     return Padding(
       padding: const EdgeInsets.only(top: 6),
-      child: Center(
-        child: Image.asset(
-          assetPath,
-          height: 170,
-          fit: BoxFit.contain,
-          errorBuilder: (_, _, _) => const SizedBox(
-            height: 170,
-            child: Center(
-              child: Icon(
-                Icons.menu_book_rounded,
-                size: 72,
-                color: RelaxationColors.navy,
+      child: SizedBox(
+        height: 190,
+        child: Center(
+          child: Transform.scale(
+            scale: widget.isStory ? 1.0 : 1.35,
+            child: Image.asset(
+              assetPath,
+              height: 190,
+              fit: BoxFit.contain,
+              errorBuilder: (_, _, _) => const SizedBox(
+                height: 190,
+                child: Center(
+                  child: Icon(
+                    Icons.menu_book_rounded,
+                    size: 72,
+                    color: RelaxationColors.navy,
+                  ),
+                ),
               ),
             ),
           ),

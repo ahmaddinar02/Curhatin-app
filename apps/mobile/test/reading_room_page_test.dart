@@ -25,9 +25,9 @@ void main() {
       expectAsset('assets/image/Background_1.png');
       expectAsset('assets/image/maskot baca.png');
 
-      expect(find.text('Ruang Baca'), findsOneWidget);
+      expect(find.text('Ruang Pustaka'), findsOneWidget);
       expect(find.text('POJOK RELAKSASI'), findsOneWidget);
-      expect(find.text('Semua Bacaan'), findsOneWidget);
+      expect(find.text('Daftar Ruang Pustaka'), findsOneWidget);
 
       final dropdown = find.byKey(const Key('reading_filter_dropdown'));
       expect(dropdown, findsOneWidget);
@@ -165,7 +165,7 @@ void main() {
       await tester.tap(find.byIcon(Icons.arrow_back_ios_new_rounded));
       await tester.pumpAndSettle();
 
-      expect(find.text('Semua Bacaan'), findsOneWidget);
+      expect(find.text('Daftar Ruang Pustaka'), findsOneWidget);
     },
   );
 }

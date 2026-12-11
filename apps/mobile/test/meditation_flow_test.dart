@@ -42,7 +42,7 @@ void main() {
       expect(find.text('Musik Relaksasi'), findsOneWidget);
       expect(find.text('Pernapasan'), findsOneWidget);
       expect(find.text('Ruang Cerita'), findsOneWidget);
-      expect(find.text('Ruang Baca'), findsOneWidget);
+      expect(find.text('Ruang Pustaka'), findsOneWidget);
 
       // Mengetuk Ruang Cerita membuka StoryRoomPage
       await tester.drag(

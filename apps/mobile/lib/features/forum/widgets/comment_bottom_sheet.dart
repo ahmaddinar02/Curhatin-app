@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../models/comment_model.dart';
 import '../theme/forum_theme.dart';
+import '../../../services/api_service.dart';
 import 'comment_item.dart';
 import 'comment_input.dart';
 
@@ -47,6 +48,40 @@ class _CommentBottomSheetState extends State<CommentBottomSheet> {
               replies: List<ReplyModel>.from(c.replies),
             ))
         .toList();
+
+    if (int.tryParse(widget.discussionId) != null) {
+      _fetchCommentsFromBackend();
+    }
+  }
+
+  Future<void> _fetchCommentsFromBackend() async {
+    if (!ApiService.isUserRole) return;
+    final res = await ApiService.getForumComments(widget.discussionId);
+    if (!mounted) return;
+    if (res['success'] == true && res['data'] is List) {
+      final list = res['data'] as List;
+      final loaded = list.map((item) {
+        final map = item as Map<String, dynamic>;
+        return CommentModel(
+          id: (map['id'] ?? '').toString(),
+          discussionId: (map['discussion_id'] ?? widget.discussionId).toString(),
+          userId: (map['user_id'] ?? '').toString(),
+          userName: (map['user_name'] ?? 'Pengguna').toString(),
+          userAvatar: (map['user_avatar'] ?? '').toString(),
+          content: (map['content'] ?? '').toString(),
+          createdAt: DateTime.tryParse((map['created_at'] ?? '').toString()) ??
+              DateTime.now(),
+          likeCount: 0,
+          isLiked: false,
+          replies: [],
+          showReplies: false,
+        );
+      }).toList();
+      setState(() {
+        _comments = loaded;
+      });
+      widget.onCommentCountChanged(_comments.length);
+    }
   }
 
   @override
@@ -106,21 +141,40 @@ class _CommentBottomSheetState extends State<CommentBottomSheet> {
     });
   }
 
-  void _sendComment() {
+  Future<void> _sendComment() async {
     final text = _commentController.text.trim();
     if (text.isEmpty) return;
 
+    if (!ApiService.isUserRole) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Fitur forum diskusi hanya tersedia untuk akun dengan role user.',
+            ),
+            backgroundColor: Color(0xFFE53935),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      return;
+    }
+
+    final userName = ApiService.currentUserName;
+    final userId = (ApiService.currentUser?['id'] ?? 'current_user').toString();
+    final isReply = _replyingToCommentId != null;
+    final payloadText = isReply ? '@$_replyingToName $text' : text;
+
     setState(() {
-      if (_replyingToCommentId != null) {
-        // Add reply to specific comment
+      if (isReply) {
         final idx =
             _comments.indexWhere((c) => c.id == _replyingToCommentId);
         if (idx != -1) {
           final newReply = ReplyModel(
             id: 'r_${DateTime.now().millisecondsSinceEpoch}',
             commentId: _replyingToCommentId!,
-            userId: 'current_user',
-            userName: 'Aku',
+            userId: userId,
+            userName: userName,
             userAvatar: 'https://i.pravatar.cc/150?img=1',
             content: text,
             createdAt: DateTime.now(),
@@ -133,12 +187,11 @@ class _CommentBottomSheetState extends State<CommentBottomSheet> {
         _replyingToCommentId = null;
         _replyingToName = null;
       } else {
-        // Add new top-level comment
         final newComment = CommentModel(
           id: 'c_${DateTime.now().millisecondsSinceEpoch}',
           discussionId: widget.discussionId,
-          userId: 'current_user',
-          userName: 'Aku',
+          userId: userId,
+          userName: userName,
           userAvatar: 'https://i.pravatar.cc/150?img=1',
           content: text,
           createdAt: DateTime.now(),
@@ -154,6 +207,29 @@ class _CommentBottomSheetState extends State<CommentBottomSheet> {
 
     _commentController.clear();
     _focusNode.unfocus();
+
+    if (int.tryParse(widget.discussionId) != null) {
+      final res = await ApiService.createForumComment(
+        postId: widget.discussionId,
+        content: payloadText,
+      );
+      if (!mounted) return;
+      if (res['success'] == true && res['comment_count'] is int) {
+        widget.onCommentCountChanged(res['comment_count'] as int);
+      } else if (res['forbidden'] == true) {
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            SnackBar(
+              content: Text(
+                (res['message'] ?? 'Akses ditolak untuk role ini.').toString(),
+              ),
+              backgroundColor: const Color(0xFFE53935),
+              behavior: SnackBarBehavior.floating,
+            ),
+          );
+      }
+    }
   }
 
   @override

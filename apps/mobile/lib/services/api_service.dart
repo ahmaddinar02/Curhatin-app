@@ -26,6 +26,21 @@ class ApiService {
   /// Data pengguna yang sedang login
   static Map<String, dynamic>? currentUser;
 
+  /// Role akun yang sedang aktif (default 'user' saat belum login di mode demo)
+  static String get currentUserRole =>
+      (currentUser?['role'] ?? 'user').toString().toLowerCase();
+
+  /// Validasi apakah akun aktif memiliki role 'user'
+  static bool get isUserRole => currentUserRole == 'user';
+
+  /// Nama tampilan akun yang sedang aktif
+  static String get currentUserName {
+    final raw = (currentUser?['nama'] ?? currentUser?['name'] ?? '')
+        .toString()
+        .trim();
+    return raw.isEmpty ? 'Naufal Ahmad' : raw;
+  }
+
   static Map<String, String> get _headers => {
         'Content-Type': 'application/json',
         'Accept': 'application/json',
@@ -257,5 +272,195 @@ class ApiService {
     } catch (_) {
       return false;
     }
+  }
+
+  // ── FORUM DISKUSI (ROLE USER) ───────────────────────────────────
+
+  /// Ambil daftar postingan forum aktif dari backend
+  static Future<Map<String, dynamic>> getForumPosts() async {
+    try {
+      final userId = currentUser?['id'] ?? currentUser?['id_user'];
+      final url = Uri.parse(
+        userId != null
+            ? '$baseUrl/forum/posts?user_id=$userId'
+            : '$baseUrl/forum/posts',
+      );
+      final response = await http
+          .get(url, headers: _headers)
+          .timeout(const Duration(seconds: 8));
+      final data = jsonDecode(response.body);
+
+      if (response.statusCode == 200) {
+        return {
+          'success': true,
+          'forbidden': false,
+          'current_user': data['current_user'],
+          'data': data['data'] ?? [],
+        };
+      }
+      if (response.statusCode == 403) {
+        return {
+          'success': false,
+          'forbidden': true,
+          'message': data['message'] ??
+              'Akses ditolak. Fitur forum diskusi hanya tersedia untuk akun role user.',
+          'data': [],
+        };
+      }
+    } catch (_) {}
+    return {'success': false, 'forbidden': false, 'data': []};
+  }
+
+  /// Buat postingan forum baru sebagai user aktif
+  static Future<Map<String, dynamic>> createForumPost({
+    required String content,
+    String? title,
+    bool anonymous = false,
+  }) async {
+    try {
+      final userId = currentUser?['id'] ?? currentUser?['id_user'];
+      final url = Uri.parse('$baseUrl/forum/posts');
+      final response = await http
+          .post(
+            url,
+            headers: _headers,
+            body: jsonEncode({
+              'isi': content,
+              if (title != null && title.trim().isNotEmpty) 'judul': title.trim(),
+              'anonim': anonymous,
+              'user_id': ?userId,
+            }),
+          )
+          .timeout(const Duration(seconds: 8));
+      final data = jsonDecode(response.body);
+
+      if (response.statusCode == 201 || response.statusCode == 200) {
+        return {
+          'success': true,
+          'forbidden': false,
+          'data': data['data'],
+        };
+      }
+      if (response.statusCode == 403) {
+        return {
+          'success': false,
+          'forbidden': true,
+          'message': data['message'] ??
+              'Akses ditolak. Fitur forum diskusi hanya tersedia untuk akun role user.',
+        };
+      }
+    } catch (_) {}
+    return {'success': false, 'forbidden': false};
+  }
+
+  /// Toggle like pada postingan forum
+  static Future<Map<String, dynamic>> toggleForumLike(String postId) async {
+    try {
+      final userId = currentUser?['id'] ?? currentUser?['id_user'];
+      final url = Uri.parse('$baseUrl/forum/posts/$postId/like');
+      final response = await http
+          .post(
+            url,
+            headers: _headers,
+            body: jsonEncode({
+              'user_id': ?userId,
+            }),
+          )
+          .timeout(const Duration(seconds: 6));
+      final data = jsonDecode(response.body);
+
+      if (response.statusCode == 200) {
+        return {
+          'success': true,
+          'forbidden': false,
+          'data': data['data'],
+        };
+      }
+      if (response.statusCode == 403) {
+        return {
+          'success': false,
+          'forbidden': true,
+          'message': data['message'] ??
+              'Akses ditolak. Fitur forum diskusi hanya tersedia untuk akun role user.',
+        };
+      }
+    } catch (_) {}
+    return {'success': false, 'forbidden': false};
+  }
+
+  /// Ambil daftar komentar aktif untuk postingan tertentu
+  static Future<Map<String, dynamic>> getForumComments(String postId) async {
+    try {
+      final userId = currentUser?['id'] ?? currentUser?['id_user'];
+      final url = Uri.parse(
+        userId != null
+            ? '$baseUrl/forum/posts/$postId/comments?user_id=$userId'
+            : '$baseUrl/forum/posts/$postId/comments',
+      );
+      final response = await http
+          .get(url, headers: _headers)
+          .timeout(const Duration(seconds: 8));
+      final data = jsonDecode(response.body);
+
+      if (response.statusCode == 200) {
+        return {
+          'success': true,
+          'forbidden': false,
+          'data': data['data'] ?? [],
+        };
+      }
+      if (response.statusCode == 403) {
+        return {
+          'success': false,
+          'forbidden': true,
+          'message': data['message'] ??
+              'Akses ditolak. Fitur forum diskusi hanya tersedia untuk akun role user.',
+          'data': [],
+        };
+      }
+    } catch (_) {}
+    return {'success': false, 'forbidden': false, 'data': []};
+  }
+
+  /// Kirim komentar baru pada postingan forum
+  static Future<Map<String, dynamic>> createForumComment({
+    required String postId,
+    required String content,
+    bool anonymous = false,
+  }) async {
+    try {
+      final userId = currentUser?['id'] ?? currentUser?['id_user'];
+      final url = Uri.parse('$baseUrl/forum/posts/$postId/comments');
+      final response = await http
+          .post(
+            url,
+            headers: _headers,
+            body: jsonEncode({
+              'isi': content,
+              'anonim': anonymous,
+              'user_id': ?userId,
+            }),
+          )
+          .timeout(const Duration(seconds: 8));
+      final data = jsonDecode(response.body);
+
+      if (response.statusCode == 201 || response.statusCode == 200) {
+        return {
+          'success': true,
+          'forbidden': false,
+          'data': data['data'],
+          'comment_count': data['comment_count'],
+        };
+      }
+      if (response.statusCode == 403) {
+        return {
+          'success': false,
+          'forbidden': true,
+          'message': data['message'] ??
+              'Akses ditolak. Fitur forum diskusi hanya tersedia untuk akun role user.',
+        };
+      }
+    } catch (_) {}
+    return {'success': false, 'forbidden': false};
   }
 }

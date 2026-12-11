@@ -21,6 +21,13 @@ void main() {
       expect(find.text('Tambahkan Media'), findsNothing);
       expect(find.text('Galeri'), findsNothing);
       expect(find.text('Kamera'), findsNothing);
+
+      expect(find.text('Naufal Ahmad'), findsOneWidget);
+      expect(find.text('N'), findsOneWidget);
+      expect(find.text('Kirim'), findsOneWidget);
+      expect(find.text('Aku'), findsNothing);
+      expect(find.text('Memposting secara publik'), findsNothing);
+      expect(find.text('Publikasikan Diskusi'), findsNothing);
     },
   );
 
@@ -54,11 +61,12 @@ void main() {
       await tester.enterText(find.byType(TextField), 'Hari ini aku merasa lebih baik.');
       await tester.pump();
 
-      await tester.tap(find.text('Publikasikan Diskusi'));
+      await tester.tap(find.text('Kirim'));
       await tester.pump(const Duration(milliseconds: 700));
       await tester.pumpAndSettle();
 
       expect(published, isNotNull);
+      expect(published?.userName, 'Naufal Ahmad');
       expect(published?.content, 'Hari ini aku merasa lebih baik.');
       expect(published?.category, 'Curhat');
     },

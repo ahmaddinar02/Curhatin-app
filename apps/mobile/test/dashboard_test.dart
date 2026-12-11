@@ -9,7 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   testWidgets(
-    'Dashboard memakai Background_2, maskot 7 & 8, kartu fitur baru, serta menghapus elemen kotak kuning',
+    'Dashboard memakai Background_1, logo curhatinlogo2, maskot 7 & 8, kartu fitur baru, serta menghapus elemen kotak kuning',
     (WidgetTester tester) async {
       await tester.pumpWidget(
         const MaterialApp(
@@ -28,7 +28,8 @@ void main() {
         return tester.widget<Image>(finder);
       }
 
-      findAssetImage('assets/image/Background_2.png');
+      findAssetImage('assets/image/Background_1.png');
+      findAssetImage('assets/images/curhatinlogo2.png');
       findAssetImage('assets/image/maskot 7.png');
       findAssetImage('assets/image/maskot 8.png');
 

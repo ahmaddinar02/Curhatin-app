@@ -6,6 +6,7 @@ import '../models/comment_model.dart';
 import '../data/dummy_forum_data.dart';
 import '../widgets/discussion_card.dart';
 import '../widgets/comment_bottom_sheet.dart';
+import '../../../services/api_service.dart';
 import 'create_discussion_page.dart';
 
 class ForumPage extends StatefulWidget {
@@ -24,6 +25,66 @@ class _ForumPageState extends State<ForumPage> {
     super.initState();
     _discussions = List<DiscussionModel>.from(DummyForumData.discussions);
     _commentsCache = {};
+    _fetchDiscussionsFromBackend();
+  }
+
+  void _showRoleError([String? customMessage]) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(
+            customMessage ??
+                'Fitur forum diskusi hanya tersedia untuk akun dengan role user.',
+          ),
+          backgroundColor: const Color(0xFFE53935),
+          behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+          margin: const EdgeInsets.all(16),
+        ),
+      );
+  }
+
+  Future<void> _fetchDiscussionsFromBackend() async {
+    if (!ApiService.isUserRole) return;
+    final res = await ApiService.getForumPosts();
+    if (!mounted) return;
+
+    if (res['forbidden'] == true) {
+      _showRoleError(res['message']?.toString());
+      return;
+    }
+
+    if (res['success'] == true && res['data'] is List) {
+      final list = res['data'] as List;
+      final loaded = list.map((item) {
+        final map = item as Map<String, dynamic>;
+        return DiscussionModel(
+          id: (map['id'] ?? '').toString(),
+          userId: (map['user_id'] ?? '').toString(),
+          userName: (map['user_name'] ?? 'Pengguna').toString(),
+          userAvatar: (map['user_avatar'] ?? '').toString(),
+          content: (map['content'] ?? map['isi'] ?? '').toString(),
+          category: (map['category'] ?? 'Curhat').toString(),
+          createdAt: DateTime.tryParse((map['created_at'] ?? '').toString()) ??
+              DateTime.now(),
+          likeCount: (map['like_count'] is int)
+              ? map['like_count'] as int
+              : int.tryParse('${map['like_count']}') ?? 0,
+          commentCount: (map['comment_count'] is int)
+              ? map['comment_count'] as int
+              : int.tryParse('${map['comment_count']}') ?? 0,
+          isLiked: map['is_liked'] == true,
+        );
+      }).toList();
+
+      setState(() {
+        _discussions = loaded;
+      });
+    }
   }
 
   List<CommentModel> _getComments(String discussionId) {
@@ -34,15 +95,50 @@ class _ForumPageState extends State<ForumPage> {
     return _commentsCache[discussionId]!;
   }
 
-  void _toggleLike(String discussionId) {
+  Future<void> _toggleLike(String discussionId) async {
+    if (!ApiService.isUserRole) {
+      _showRoleError();
+      return;
+    }
+
+    final idx = _discussions.indexWhere((d) => d.id == discussionId);
+    if (idx == -1) return;
+
     setState(() {
-      final idx = _discussions.indexWhere((d) => d.id == discussionId);
-      if (idx != -1) {
-        final d = _discussions[idx];
-        d.isLiked = !d.isLiked;
-        d.likeCount += d.isLiked ? 1 : -1;
-      }
+      final d = _discussions[idx];
+      d.isLiked = !d.isLiked;
+      d.likeCount += d.isLiked ? 1 : -1;
     });
+
+    if (int.tryParse(discussionId) != null) {
+      final res = await ApiService.toggleForumLike(discussionId);
+      if (!mounted) return;
+      if (res['success'] == true && res['data'] is Map) {
+        final data = res['data'] as Map<String, dynamic>;
+        setState(() {
+          final currentIdx =
+              _discussions.indexWhere((d) => d.id == discussionId);
+          if (currentIdx != -1) {
+            _discussions[currentIdx].isLiked = data['is_liked'] == true;
+            _discussions[currentIdx].likeCount = (data['like_count'] is int)
+                ? data['like_count'] as int
+                : int.tryParse('${data['like_count']}') ??
+                    _discussions[currentIdx].likeCount;
+          }
+        });
+      } else if (res['forbidden'] == true) {
+        setState(() {
+          final currentIdx =
+              _discussions.indexWhere((d) => d.id == discussionId);
+          if (currentIdx != -1) {
+            final d = _discussions[currentIdx];
+            d.isLiked = !d.isLiked;
+            d.likeCount += d.isLiked ? 1 : -1;
+          }
+        });
+        _showRoleError(res['message']?.toString());
+      }
+    }
   }
 
   Future<void> _openComments(DiscussionModel discussion) async {
@@ -67,6 +163,11 @@ class _ForumPageState extends State<ForumPage> {
   }
 
   Future<void> _openCreateDiscussion() async {
+    if (!ApiService.isUserRole) {
+      _showRoleError();
+      return;
+    }
+
     final result = await Navigator.of(context).push<DiscussionModel>(
       MaterialPageRoute(
         builder: (context) => const CreateDiscussionPage(),
@@ -82,82 +183,112 @@ class _ForumPageState extends State<ForumPage> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.background,
-      appBar: _buildAppBar(),
-      body: _discussions.isEmpty
-          ? _buildEmptyState()
-          : ListView.builder(
-              padding: const EdgeInsets.only(top: 8, bottom: 100),
-              itemCount: _discussions.length,
-              itemBuilder: (context, index) {
-                final discussion = _discussions[index];
-                return DiscussionCard(
-                  discussion: discussion,
-                  onLike: () => _toggleLike(discussion.id),
-                  onComment: () => _openComments(discussion),
-                );
-              },
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.dark,
+      child: Scaffold(
+        backgroundColor: const Color(0xFFB8D9FF),
+        body: Stack(
+          children: [
+            Positioned.fill(
+              child: Image.asset(
+                'assets/image/Background_1.png',
+                fit: BoxFit.cover,
+                errorBuilder: (_, _, _) => const DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        Color(0xFFB8D9FF),
+                        Color(0xFFE8F3FF),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
             ),
-      floatingActionButton: _buildFAB(),
+            SafeArea(
+              bottom: false,
+              child: Column(
+                children: [
+                  _buildTopBar(context),
+                  Expanded(
+                    child: RefreshIndicator(
+                      onRefresh: _fetchDiscussionsFromBackend,
+                      color: AppColors.primary,
+                      child: _discussions.isEmpty
+                          ? _buildEmptyState()
+                          : ListView.builder(
+                              physics: const AlwaysScrollableScrollPhysics(),
+                              padding:
+                                  const EdgeInsets.only(top: 6, bottom: 100),
+                              itemCount: _discussions.length,
+                              itemBuilder: (context, index) {
+                                final discussion = _discussions[index];
+                                return DiscussionCard(
+                                  discussion: discussion,
+                                  onLike: () => _toggleLike(discussion.id),
+                                  onComment: () => _openComments(discussion),
+                                );
+                              },
+                            ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+        floatingActionButton: _buildFAB(),
+      ),
     );
   }
 
-  PreferredSizeWidget _buildAppBar() {
-    return AppBar(
-      backgroundColor: AppColors.surfaceWhite,
-      elevation: 0,
-      surfaceTintColor: Colors.transparent,
-      systemOverlayStyle: SystemUiOverlayStyle.dark,
-      // Back button: lingkaran putih dengan arrow biru
-      leading: Padding(
-        padding: const EdgeInsets.only(left: 12),
-        child: GestureDetector(
-          onTap: () {
-            if (Navigator.of(context).canPop()) {
-              Navigator.of(context).pop();
-            }
-          },
-          child: Container(
-            width: 40,
-            height: 40,
-            decoration: BoxDecoration(
-              color: Colors.white,
-              shape: BoxShape.circle,
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.08),
-                  blurRadius: 8,
-                  offset: const Offset(0, 2),
-                ),
-              ],
-            ),
-            child: const Icon(
-              Icons.arrow_back_ios_new_rounded,
-              color: AppColors.primary,
-              size: 18,
+  Widget _buildTopBar(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 8),
+      child: Row(
+        children: [
+          GestureDetector(
+            onTap: () {
+              if (Navigator.of(context).canPop()) {
+                Navigator.of(context).pop();
+              }
+            },
+            child: Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(
+                color: Colors.white,
+                shape: BoxShape.circle,
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.08),
+                    blurRadius: 8,
+                    offset: const Offset(0, 2),
+                  ),
+                ],
+              ),
+              child: const Icon(
+                Icons.arrow_back_ios_new_rounded,
+                color: Color(0xFF0B256B),
+                size: 18,
+              ),
             ),
           ),
-        ),
+          const SizedBox(width: 14),
+          const Text(
+            'RUANG DISKUSI',
+            style: TextStyle(
+              fontFamily: 'Poppins',
+              fontSize: 18,
+              fontWeight: FontWeight.w800,
+              color: Color(0xFF0B256B),
+              letterSpacing: 0.4,
+            ),
+          ),
+        ],
       ),
-      // Logo gambar di tengah
-      title: _buildLogoTitle(),
-      centerTitle: true,
-      // Tidak ada actions (search dihapus)
-      actions: const [SizedBox(width: 52)], // balancing spacer agar logo benar-benar di tengah
-      bottom: PreferredSize(
-        preferredSize: const Size.fromHeight(1),
-        child: Divider(height: 1, color: AppColors.divider),
-      ),
-    );
-  }
-
-  /// Logo di AppBar menggunakan file gambar dari assets.
-  Widget _buildLogoTitle() {
-    return Image.asset(
-      'assets/images/curhatinlogo2.png',
-      height: 32,
-      fit: BoxFit.contain,
     );
   }
 

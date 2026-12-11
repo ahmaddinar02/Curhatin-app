@@ -129,7 +129,7 @@ class _DashboardPageState extends State<DashboardPage> {
         children: [
           Positioned.fill(
             child: Image.asset(
-              'assets/image/Background_2.png',
+              'assets/image/Background_1.png',
               fit: BoxFit.cover,
               errorBuilder: (_, _, _) => const DecoratedBox(
                 decoration: BoxDecoration(
@@ -217,22 +217,19 @@ class _DashboardPageState extends State<DashboardPage> {
   Widget _buildTopBar() {
     return Row(
       children: [
-        const Text(
-          'Curhatin',
-          style: TextStyle(
-            color: Color(0xFF1B6FD8),
-            fontSize: 28,
-            fontWeight: FontWeight.w900,
-            letterSpacing: -1.0,
+        Image.asset(
+          'assets/images/curhatinlogo2.png',
+          height: 48,
+          fit: BoxFit.contain,
+          errorBuilder: (_, _, _) => const Text(
+            'Curhatin',
+            style: TextStyle(
+              color: Color(0xFF1B6FD8),
+              fontSize: 28,
+              fontWeight: FontWeight.w900,
+              letterSpacing: -1.0,
+            ),
           ),
-        ),
-        const SizedBox(width: 4),
-        Container(
-          width: 20,
-          height: 20,
-          decoration: const BoxDecoration(
-              color: Color(0xFF1B6FD8), shape: BoxShape.circle),
-          child: const Icon(Icons.favorite_rounded, color: Colors.white, size: 12),
         ),
         const Spacer(),
         _circleIconButton(

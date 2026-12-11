@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../theme/forum_theme.dart';
 import '../models/discussion_model.dart';
+import '../../../services/api_service.dart';
 
 class CreateDiscussionPage extends StatefulWidget {
   const CreateDiscussionPage({super.key});
@@ -15,6 +16,10 @@ class _CreateDiscussionPageState extends State<CreateDiscussionPage> {
   bool _isPublishing = false;
 
   bool get _isValid => _contentController.text.trim().isNotEmpty;
+
+  String get _userName => ApiService.currentUserName;
+
+  String get _userInitial => _userName[0].toUpperCase();
 
   @override
   void initState() {
@@ -30,25 +35,75 @@ class _CreateDiscussionPageState extends State<CreateDiscussionPage> {
 
   Future<void> _publish() async {
     if (!_isValid) return;
+
+    if (!ApiService.isUserRole) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Fitur forum diskusi hanya tersedia untuk akun dengan role user.',
+            ),
+            backgroundColor: Color(0xFFE53935),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      return;
+    }
+
     setState(() => _isPublishing = true);
-
-    // Simulate network delay
-    await Future.delayed(const Duration(milliseconds: 600));
-
-    final newDiscussion = DiscussionModel(
-      id: 'new_${DateTime.now().millisecondsSinceEpoch}',
-      userId: 'current_user',
-      userName: 'Aku',
-      userAvatar: 'https://i.pravatar.cc/150?img=1',
-      content: _contentController.text.trim(),
-      category: 'Curhat',
-      createdAt: DateTime.now(),
-      likeCount: 0,
-      commentCount: 0,
-      isLiked: false,
-    );
+    final text = _contentController.text.trim();
+    final res = await ApiService.createForumPost(content: text);
 
     if (!mounted) return;
+
+    if (res['forbidden'] == true) {
+      setState(() => _isPublishing = false);
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text(
+              (res['message'] ?? 'Akses ditolak untuk role ini.').toString(),
+            ),
+            backgroundColor: const Color(0xFFE53935),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+      return;
+    }
+
+    late final DiscussionModel newDiscussion;
+    if (res['success'] == true && res['data'] is Map) {
+      final map = res['data'] as Map<String, dynamic>;
+      newDiscussion = DiscussionModel(
+        id: (map['id'] ?? '').toString(),
+        userId: (map['user_id'] ?? '').toString(),
+        userName: (map['user_name'] ?? _userName).toString(),
+        userAvatar: (map['user_avatar'] ?? '').toString(),
+        content: (map['content'] ?? map['isi'] ?? text).toString(),
+        category: (map['category'] ?? 'Curhat').toString(),
+        createdAt: DateTime.tryParse((map['created_at'] ?? '').toString()) ??
+            DateTime.now(),
+        likeCount: 0,
+        commentCount: 0,
+        isLiked: false,
+      );
+    } else {
+      newDiscussion = DiscussionModel(
+        id: 'new_${DateTime.now().millisecondsSinceEpoch}',
+        userId: (ApiService.currentUser?['id'] ?? 'current_user').toString(),
+        userName: _userName,
+        userAvatar: 'https://i.pravatar.cc/150?img=1',
+        content: text,
+        category: 'Curhat',
+        createdAt: DateTime.now(),
+        likeCount: 0,
+        commentCount: 0,
+        isLiked: false,
+      );
+    }
+
     setState(() => _isPublishing = false);
     Navigator.of(context).pop(newDiscussion);
   }
@@ -154,10 +209,10 @@ class _CreateDiscussionPageState extends State<CreateDiscussionPage> {
               width: 2,
             ),
           ),
-          child: const Center(
+          child: Center(
             child: Text(
-              'A',
-              style: TextStyle(
+              _userInitial,
+              style: const TextStyle(
                 color: AppColors.primary,
                 fontWeight: FontWeight.bold,
                 fontSize: 18,
@@ -166,20 +221,12 @@ class _CreateDiscussionPageState extends State<CreateDiscussionPage> {
           ),
         ),
         const SizedBox(width: 12),
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Aku',
-              style: AppTextStyles.heading3,
-            ),
-            Text(
-              'Memposting secara publik',
-              style: AppTextStyles.caption.copyWith(
-                color: AppColors.primary,
-              ),
-            ),
-          ],
+        Expanded(
+          child: Text(
+            _userName,
+            style: AppTextStyles.heading3,
+            overflow: TextOverflow.ellipsis,
+          ),
         ),
       ],
     );
@@ -258,7 +305,7 @@ class _CreateDiscussionPageState extends State<CreateDiscussionPage> {
                   ),
                 )
               : const Text(
-                  'Publikasikan Diskusi',
+                  'Kirim',
                   style: TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w700,

@@ -43,7 +43,7 @@ class DummyRelaxationData {
     RelaxationItem(
       id: 'reading',
       type: RelaxationType.reading,
-      title: 'Ruang Baca',
+      title: 'Ruang Pustaka',
       description: 'Temukan inspirasi dalam tulisan',
       duration: '5–15 menit',
       imageAsset: 'assets/image/maskot baca.png',

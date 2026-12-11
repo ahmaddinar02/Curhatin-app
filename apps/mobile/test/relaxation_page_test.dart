@@ -39,7 +39,7 @@ void main() {
       expect(find.text('Musik Relaksasi'), findsOneWidget);
       expect(find.text('Pernapasan'), findsOneWidget);
       expect(find.text('Ruang Cerita'), findsOneWidget);
-      expect(find.text('Ruang Baca'), findsOneWidget);
+      expect(find.text('Ruang Pustaka'), findsOneWidget);
       expect(find.text('Mulai'), findsNWidgets(5));
     },
   );
@@ -99,7 +99,7 @@ void main() {
   );
 
   testWidgets(
-    'Mengetuk kartu Ruang Baca membuka StoryReadingPage',
+    'Mengetuk kartu Ruang Pustaka membuka StoryReadingPage',
     (WidgetTester tester) async {
       await tester.pumpWidget(
         const MaterialApp(
@@ -113,7 +113,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Ruang Baca'));
+      await tester.tap(find.text('Ruang Pustaka'));
       await tester.pumpAndSettle();
 
       expect(find.byType(StoryReadingPage), findsOneWidget);

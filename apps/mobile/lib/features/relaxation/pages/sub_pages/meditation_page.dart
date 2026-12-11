@@ -135,7 +135,7 @@ class _MeditationPageState extends State<MeditationPage> {
                           _buildOtherCard(
                             imageAsset: 'assets/image/maskot baca.png',
                             fallbackEmoji: '📚',
-                            title: 'Ruang Baca',
+                            title: 'Ruang Pustaka',
                             description: 'Temukan inspirasi dalam tulisan',
                             onTap: () => Navigator.of(context).push(
                               MaterialPageRoute(
