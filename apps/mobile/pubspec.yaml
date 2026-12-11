@@ -19,13 +19,12 @@ dev_dependencies:
     sdk: flutter
   flutter_lints: ^6.0.0
 
-# Blok flutter harus berada di paling luar (sejajar dengan dependencies/dev_dependencies)
 flutter:
   uses-material-design: true
 
   assets:
-    - assets/images/
     - assets/image/
+    - assets/images/
 
   fonts:
     - family: Poppins

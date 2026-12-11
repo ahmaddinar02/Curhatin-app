@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-
 import 'auth/landing_page_screens.dart';
 
 void main() {
@@ -21,6 +20,12 @@ class CurhatinApp extends StatelessWidget {
           brightness: Brightness.light,
         ),
         fontFamily: 'Poppins',
+        textTheme: ThemeData.light().textTheme.apply(
+          fontFamily: 'Poppins',
+        ),
+        primaryTextTheme: ThemeData.light().primaryTextTheme.apply(
+          fontFamily: 'Poppins',
+        ),
       ),
       home: const LandingPage(),
     );
