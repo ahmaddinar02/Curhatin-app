@@ -36,45 +36,9 @@ class JournalPage extends StatefulWidget {
 }
 
 class _JournalPageState extends State<JournalPage> {
-  // Data dummy jurnal
-  final List<JournalEntry> _journals = [
-    JournalEntry(
-      id: '1',
-      title: 'Evaluasi Sidang Proposal',
-      content: 'Hari ini akhirnya selesai revisi bab 3 setelah berkali-kali tertunda.',
-      createdAt: DateTime.now(),
-    ),
-    JournalEntry(
-      id: '2',
-      title: 'Overthinking Praktikum Besok',
-      content: 'Merasa cemas dan tidak siap untuk praktikum besok pagi.',
-      createdAt: DateTime.now(),
-    ),
-    JournalEntry(
-      id: '3',
-      title: 'Beban Tugas Kelompok Menumpuk',
-      content: 'Tugas kelompok semakin menumpuk dan terasa sangat berat.',
-      createdAt: DateTime.now(),
-    ),
-    JournalEntry(
-      id: '4',
-      title: 'Gazebo Rektorat Sore Hari',
-      content: 'Sore ini menikmati suasana tenang di gazebo rektorat.',
-      createdAt: DateTime.now(),
-    ),
-    JournalEntry(
-      id: '5',
-      title: 'Belajar Mengatur Batas Diri',
-      content: 'Hari ini belajar untuk bilang "tidak" pada hal yang membebani.',
-      createdAt: DateTime.now(),
-    ),
-    JournalEntry(
-      id: '6',
-      title: 'Merasa Tertinggal dari Teman Lain',
-      content: 'Perasaan tertinggal dari teman-teman yang sudah lebih maju.',
-      createdAt: DateTime.now(),
-    ),
-  ];
+  // Daftar jurnal pengguna (mulai kosong hingga diisi user atau dimuat dari backend)
+  final List<JournalEntry> _journals = [];
+  bool _isLoading = false;
 
   @override
   void initState() {
@@ -83,24 +47,39 @@ class _JournalPageState extends State<JournalPage> {
   }
 
   Future<void> _fetchJournalsFromBackend() async {
+    if (ApiService.currentUser == null && ApiService.token == null) return;
+
+    if (mounted) setState(() => _isLoading = true);
     final res = await ApiService.getJournals();
-    if (res['success'] == true && res['data'] is List) {
-      final List list = res['data'];
-      if (list.isNotEmpty && mounted) {
-        setState(() {
-          _journals.clear();
-          for (var item in list) {
-            _journals.add(JournalEntry(
-              id: item['id'].toString(),
-              title: item['title'] ?? '',
-              content: item['content'] ?? '',
-              createdAt: DateTime.tryParse(item['created_at'] ?? '') ?? DateTime.now(),
-              isDeleted: false,
-            ));
-          }
-        });
+    final trashList = await ApiService.getTrashJournals();
+
+    if (!mounted) return;
+    setState(() {
+      _isLoading = false;
+      if (res['success'] == true && res['data'] is List) {
+        final List list = res['data'];
+        _journals.clear();
+        for (var item in list) {
+          _journals.add(JournalEntry(
+            id: item['id'].toString(),
+            title: item['title'] ?? '',
+            content: item['content'] ?? '',
+            createdAt: DateTime.tryParse(item['created_at'] ?? '') ?? DateTime.now(),
+            isDeleted: false,
+          ));
+        }
+        for (var item in trashList) {
+          _journals.add(JournalEntry(
+            id: item['id'].toString(),
+            title: item['title'] ?? '',
+            content: item['content'] ?? '',
+            createdAt: DateTime.tryParse(item['tanggal'] ?? '') ?? DateTime.now(),
+            isDeleted: true,
+            deletedAt: DateTime.tryParse(item['deleted_at'] ?? '') ?? DateTime.now(),
+          ));
+        }
       }
-    }
+    });
   }
 
   void _showSnackbar(String message, {bool isError = false}) {
@@ -292,38 +271,59 @@ class _JournalPageState extends State<JournalPage> {
 
                 // ── DAFTAR JURNAL (GRID) ───────────────────────
                 Expanded(
-                  child: _activeJournals.isEmpty
-                      ? Center(
-                          child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(Icons.book_outlined, size: 60, color: Colors.grey.shade300),
-                              const SizedBox(height: 12),
-                              const Text(
-                                'Belum ada jurnal.\nMulai tulis ceritamu!',
-                                textAlign: TextAlign.center,
-                                style: TextStyle(color: Color(0xFF808EAA), fontSize: 14),
-                              ),
-                            ],
-                          ),
+                  child: _isLoading
+                      ? const Center(
+                          child: CircularProgressIndicator(color: Color(0xFF2B6FDE)),
                         )
-                      : SingleChildScrollView(
-                          physics: const BouncingScrollPhysics(),
-                          padding: const EdgeInsets.symmetric(horizontal: 16),
-                          child: Column(
-                            children: [
-                              // Grid jurnal (Masonry-style dengan 2 kolom)
-                              _buildJournalGrid(),
+                      : _activeJournals.isEmpty && _trashJournals.isEmpty
+                          ? Center(
+                              child: Column(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(Icons.book_outlined, size: 60, color: Colors.grey.shade300),
+                                  const SizedBox(height: 12),
+                                  const Text(
+                                    'Belum ada jurnal.\nMulai tulis ceritamu!',
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(color: Color(0xFF808EAA), fontSize: 14),
+                                  ),
+                                ],
+                              ),
+                            )
+                          : SingleChildScrollView(
+                              physics: const BouncingScrollPhysics(),
+                              padding: const EdgeInsets.symmetric(horizontal: 16),
+                              child: Column(
+                                children: [
+                                  if (_activeJournals.isNotEmpty)
+                                    // Grid jurnal (Masonry-style dengan 2 kolom)
+                                    _buildJournalGrid()
+                                  else
+                                    Padding(
+                                      padding: const EdgeInsets.symmetric(vertical: 48),
+                                      child: Column(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Icon(Icons.book_outlined, size: 60, color: Colors.grey.shade300),
+                                          const SizedBox(height: 12),
+                                          const Text(
+                                            'Belum ada jurnal.\nMulai tulis ceritamu!',
+                                            textAlign: TextAlign.center,
+                                            style: TextStyle(color: Color(0xFF808EAA), fontSize: 14),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
 
-                              const SizedBox(height: 14),
+                                  const SizedBox(height: 14),
 
-                              // ── KOTAK SAMPAH ─────────────────────
-                              if (_trashJournals.isNotEmpty) _buildTrashBox(),
+                                  // ── KOTAK SAMPAH ─────────────────────
+                                  if (_trashJournals.isNotEmpty) _buildTrashBox(),
 
-                              const SizedBox(height: 80), // Ruang untuk tombol di bawah
-                            ],
-                          ),
-                        ),
+                                  const SizedBox(height: 80), // Ruang untuk tombol di bawah
+                                ],
+                              ),
+                            ),
                 ),
               ],
             ),
@@ -358,7 +358,26 @@ class _JournalPageState extends State<JournalPage> {
                     if (result is JournalEntry) {
                       setState(() => _journals.insert(0, result));
                       _showSnackbar('Jurnal berhasil disimpan!');
-                      ApiService.createJournal(title: result.title, content: result.content);
+                      final apiRes = await ApiService.createJournal(
+                        title: result.title,
+                        content: result.content,
+                      );
+                      if (apiRes['success'] == true && apiRes['data'] != null && mounted) {
+                        final serverId = apiRes['data']['id']?.toString();
+                        if (serverId != null && serverId.isNotEmpty) {
+                          setState(() {
+                            final idx = _journals.indexWhere((j) => j.id == result.id);
+                            if (idx != -1) {
+                              _journals[idx] = JournalEntry(
+                                id: serverId,
+                                title: result.title,
+                                content: result.content,
+                                createdAt: result.createdAt,
+                              );
+                            }
+                          });
+                        }
+                      }
                     }
                   },
                   borderRadius: BorderRadius.circular(29),

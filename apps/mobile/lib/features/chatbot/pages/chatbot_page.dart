@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import '../../../services/api_service.dart';
 import '../data/athena_responder.dart';
 import '../data/dummy_chat_history.dart';
 import '../models/chat_message_model.dart';
@@ -34,6 +35,36 @@ class _ChatbotPageState extends State<ChatbotPage> {
   void initState() {
     super.initState();
     _sessions = DummyChatHistory.createInitialSessions();
+    if (ApiService.token != null) {
+      _syncSessionsFromBackend();
+    }
+  }
+
+  Future<void> _syncSessionsFromBackend() async {
+    final res = await ApiService.getChatSessions();
+    if (res['success'] == true && res['data'] is List && mounted) {
+      final List list = res['data'];
+      if (list.isEmpty && ApiService.token == null) return;
+      setState(() {
+        _sessions = list.whereType<Map>().map((raw) {
+          final msgs = (raw['messages'] is List ? raw['messages'] as List : [])
+              .whereType<Map>()
+              .map((m) => ChatMessageModel(
+                    id: m['id']?.toString() ?? '',
+                    text: m['text']?.toString() ?? '',
+                    sender: m['sender'] == 'user' ? ChatSender.user : ChatSender.bot,
+                    timestamp: DateTime.tryParse(m['timestamp']?.toString() ?? '') ?? DateTime.now(),
+                  ))
+              .toList();
+          return ChatSessionModel(
+            id: raw['id']?.toString() ?? '',
+            title: raw['title']?.toString() ?? 'Percakapan baru',
+            updatedAt: DateTime.tryParse(raw['updated_at']?.toString() ?? '') ?? DateTime.now(),
+            messages: msgs,
+          );
+        }).toList();
+      });
+    }
   }
 
   @override
@@ -87,7 +118,37 @@ class _ChatbotPageState extends State<ChatbotPage> {
         _upsertActiveSession(updatedAt: replyTime);
       });
       _scrollToBottom();
+      _persistMessageToBackend(text, reply);
     });
+  }
+
+  Future<void> _persistMessageToBackend(String text, String botReply) async {
+    final localId = _activeSessionId;
+    final res = await ApiService.sendChatMessage(
+      message: text,
+      sessionId: localId,
+      botReply: botReply,
+    );
+    if (res['success'] == true && res['data'] is Map && mounted) {
+      final sessionRaw = (res['data'] as Map)['session'];
+      if (sessionRaw is Map && sessionRaw['id'] != null) {
+        final serverId = sessionRaw['id'].toString();
+        setState(() {
+          if (_activeSessionId == localId) {
+            _activeSessionId = serverId;
+          }
+          final idx = _sessions.indexWhere((s) => s.id == localId);
+          if (idx != -1) {
+            _sessions[idx] = ChatSessionModel(
+              id: serverId,
+              title: _sessions[idx].title,
+              updatedAt: _sessions[idx].updatedAt,
+              messages: _sessions[idx].messages,
+            );
+          }
+        });
+      }
+    }
   }
 
   void _upsertActiveSession({
@@ -158,6 +219,9 @@ class _ChatbotPageState extends State<ChatbotPage> {
       _messages = [];
       _isBotTyping = false;
     });
+    if (removedId != null && int.tryParse(removedId) != null) {
+      ApiService.deleteChatSession(removedId);
+    }
 
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()

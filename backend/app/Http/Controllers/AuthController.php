@@ -98,6 +98,7 @@ class AuthController extends Controller
                     'id'    => $user->id_user,
                     'name'  => $user->nama,
                     'phone' => $user->no_telepon,
+                    'email' => $user->email,
                     'role'  => $user->role,
                 ],
                 'token' => $token,
@@ -178,6 +179,7 @@ class AuthController extends Controller
                     'id'    => $user->id_user,
                     'name'  => $user->nama,
                     'phone' => $user->no_telepon,
+                    'email' => $user->email,
                     'role'  => $user->role,
                     'streak'=> $user->streak,
                 ],
@@ -230,6 +232,125 @@ class AuthController extends Controller
                     'streak' => $user->streak,
                 ],
             ],
+        ]);
+    }
+
+    /**
+     * Perbarui profil pengguna (nama, email, nomor telepon).
+     */
+    public function updateProfile(Request $request): JsonResponse
+    {
+        /** @var User|null $user */
+        $user = $request->user('sanctum');
+        if (!$user) {
+            $userId = $request->input('user_id');
+            if ($userId) {
+                $user = User::find($userId);
+            }
+        }
+
+        if (!$user) {
+            return response()->json([
+                'status'  => 'error',
+                'message' => 'Unauthenticated.',
+            ], 401);
+        }
+
+        $name = trim((string) ($request->input('name') ?? $request->input('nama') ?? ''));
+        $email = trim((string) ($request->input('email') ?? ''));
+        $rawPhone = trim((string) ($request->input('phone') ?? $request->input('no_telepon') ?? ''));
+
+        if ($name !== '') {
+            $user->nama = $name;
+        }
+        if ($email !== '') {
+            $emailExists = User::where('email', $email)
+                ->where('id_user', '!=', $user->id_user)
+                ->exists();
+            if ($emailExists) {
+                return response()->json([
+                    'status'  => 'error',
+                    'message' => 'Email sudah digunakan oleh akun lain.',
+                ], 422);
+            }
+            $user->email = $email;
+        }
+        if ($rawPhone !== '') {
+            $normalized = $this->normalizePhone($rawPhone);
+            $phoneExists = User::where('no_telepon', $normalized)
+                ->where('id_user', '!=', $user->id_user)
+                ->exists();
+            if ($phoneExists) {
+                return response()->json([
+                    'status'  => 'error',
+                    'message' => 'Nomor telepon sudah digunakan oleh akun lain.',
+                ], 422);
+            }
+            $user->no_telepon = $normalized;
+        }
+
+        $user->save();
+
+        return response()->json([
+            'status'  => 'success',
+            'message' => 'Profil berhasil diperbarui.',
+            'data'    => [
+                'user' => [
+                    'id'     => $user->id_user,
+                    'name'   => $user->nama,
+                    'phone'  => $user->no_telepon,
+                    'email'  => $user->email,
+                    'role'   => $user->role,
+                    'streak' => $user->streak,
+                ],
+            ],
+        ]);
+    }
+
+    /**
+     * Ubah kata sandi pengguna yang sedang login.
+     */
+    public function changePassword(Request $request): JsonResponse
+    {
+        /** @var User|null $user */
+        $user = $request->user('sanctum');
+        if (!$user) {
+            $userId = $request->input('user_id');
+            if ($userId) {
+                $user = User::find($userId);
+            }
+        }
+
+        if (!$user) {
+            return response()->json([
+                'status'  => 'error',
+                'message' => 'Unauthenticated.',
+            ], 401);
+        }
+
+        $current = (string) $request->input('current_password', '');
+        $newPassword = (string) $request->input('new_password', '');
+
+        if (!Hash::check($current, $user->password_hash)) {
+            return response()->json([
+                'status'  => 'error',
+                'message' => 'Kata sandi saat ini tidak sesuai.',
+            ], 422);
+        }
+
+        if (strlen($newPassword) < 6) {
+            return response()->json([
+                'status'  => 'error',
+                'message' => 'Kata sandi baru minimal 6 karakter.',
+            ], 422);
+        }
+
+        $user->password_hash = Hash::make($newPassword);
+        $user->save();
+
+        return response()->json([
+            'status'  => 'success',
+            'message' => 'Kata sandi berhasil diperbarui.',
         ]);
     }
 }

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../screens/dashboard.dart';
+import '../../services/api_service.dart';
 import '../journal/journal_page_screens.dart';
 import '../relaxation/pages/relaxation_page.dart';
 
@@ -647,10 +648,27 @@ class _AssessmentQuestionPageState extends State<AssessmentQuestionPage> {
 // ─────────────────────────────────────────────────────────────────────────────
 // HALAMAN HASIL ASESMEN DASS-21
 // ─────────────────────────────────────────────────────────────────────────────
-class AssessmentResultPage extends StatelessWidget {
+class AssessmentResultPage extends StatefulWidget {
   final Map<int, int> answers;
 
   const AssessmentResultPage({super.key, required this.answers});
+
+  @override
+  State<AssessmentResultPage> createState() => _AssessmentResultPageState();
+}
+
+class _AssessmentResultPageState extends State<AssessmentResultPage> {
+  Map<int, int> get answers => widget.answers;
+
+  @override
+  void initState() {
+    super.initState();
+    ApiService.saveAssessmentResult(
+      depressionScore: depressionScore,
+      anxietyScore: anxietyScore,
+      stressScore: stressScore,
+    );
+  }
 
   int get depressionScore {
     int sum = 0;

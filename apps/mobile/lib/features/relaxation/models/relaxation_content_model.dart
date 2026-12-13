@@ -41,6 +41,7 @@ class RelaxationStory {
   final String excerpt;
   final String content;
   final int readingMinutes;
+  final String category;
 
   const RelaxationStory({
     required this.id,
@@ -49,5 +50,38 @@ class RelaxationStory {
     required this.excerpt,
     required this.content,
     required this.readingMinutes,
+    this.category = 'Kesehatan Mental',
+  });
+}
+
+class RelaxationMusicTrack {
+  final String id;
+  final String title;
+  final String artist;
+  final String category;
+  final String duration;
+
+  const RelaxationMusicTrack({
+    required this.id,
+    required this.title,
+    required this.artist,
+    required this.category,
+    required this.duration,
+  });
+}
+
+class RelaxationAudioStory {
+  final String id;
+  final String title;
+  final String author;
+  final String description;
+  final String duration;
+
+  const RelaxationAudioStory({
+    required this.id,
+    required this.title,
+    required this.author,
+    required this.description,
+    required this.duration,
   });
 }

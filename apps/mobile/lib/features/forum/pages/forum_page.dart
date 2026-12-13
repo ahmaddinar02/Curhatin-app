@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import '../../../services/api_service.dart';
 import '../theme/forum_theme.dart';
 import '../models/discussion_model.dart';
 import '../models/comment_model.dart';
@@ -24,6 +25,32 @@ class _ForumPageState extends State<ForumPage> {
     super.initState();
     _discussions = List<DiscussionModel>.from(DummyForumData.discussions);
     _commentsCache = {};
+    _fetchForumFromBackend();
+  }
+
+  Future<void> _fetchForumFromBackend() async {
+    final res = await ApiService.getForumPosts();
+    if (res['success'] == true && res['data'] is List && mounted) {
+      final List list = res['data'];
+      if (list.isEmpty && ApiService.token == null) return;
+      setState(() {
+        _discussions = list.whereType<Map>().map((raw) {
+          return DiscussionModel(
+            id: raw['id']?.toString() ?? '',
+            userId: raw['user_id']?.toString() ?? '',
+            userName: raw['user_name']?.toString() ?? 'Pengguna Curhatin',
+            userAvatar: raw['user_avatar']?.toString() ?? 'https://i.pravatar.cc/150?img=1',
+            content: raw['content']?.toString() ?? '',
+            category: raw['category']?.toString() ?? 'Curhat',
+            createdAt: DateTime.tryParse(raw['created_at']?.toString() ?? '') ?? DateTime.now(),
+            likeCount: int.tryParse(raw['like_count']?.toString() ?? '') ?? 0,
+            commentCount: int.tryParse(raw['comment_count']?.toString() ?? '') ?? 0,
+            isLiked: raw['is_liked'] == true,
+          );
+        }).toList();
+        _commentsCache.clear();
+      });
+    }
   }
 
   List<CommentModel> _getComments(String discussionId) {
@@ -34,7 +61,7 @@ class _ForumPageState extends State<ForumPage> {
     return _commentsCache[discussionId]!;
   }
 
-  void _toggleLike(String discussionId) {
+  Future<void> _toggleLike(String discussionId) async {
     setState(() {
       final idx = _discussions.indexWhere((d) => d.id == discussionId);
       if (idx != -1) {
@@ -43,6 +70,22 @@ class _ForumPageState extends State<ForumPage> {
         d.likeCount += d.isLiked ? 1 : -1;
       }
     });
+
+    if (int.tryParse(discussionId) != null) {
+      final res = await ApiService.toggleForumLike(discussionId);
+      if (res['success'] == true && res['data'] is Map && mounted) {
+        final data = res['data'] as Map;
+        setState(() {
+          final idx = _discussions.indexWhere((d) => d.id == discussionId);
+          if (idx != -1) {
+            _discussions[idx].isLiked = data['is_liked'] == true;
+            _discussions[idx].likeCount =
+                int.tryParse(data['like_count']?.toString() ?? '') ??
+                    _discussions[idx].likeCount;
+          }
+        });
+      }
+    }
   }
 
   Future<void> _openComments(DiscussionModel discussion) async {

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../services/api_service.dart';
 import '../models/comment_model.dart';
 import '../theme/forum_theme.dart';
 import 'comment_item.dart';
@@ -47,6 +48,34 @@ class _CommentBottomSheetState extends State<CommentBottomSheet> {
               replies: List<ReplyModel>.from(c.replies),
             ))
         .toList();
+    if (int.tryParse(widget.discussionId) != null) {
+      _loadCommentsFromBackend();
+    }
+  }
+
+  Future<void> _loadCommentsFromBackend() async {
+    final res = await ApiService.getForumComments(widget.discussionId);
+    if (res['success'] == true && res['data'] is List && mounted) {
+      final List list = res['data'];
+      setState(() {
+        _comments = list.whereType<Map>().map((raw) {
+          return CommentModel(
+            id: raw['id']?.toString() ?? '',
+            discussionId: raw['discussion_id']?.toString() ?? widget.discussionId,
+            userId: raw['user_id']?.toString() ?? '',
+            userName: raw['user_name']?.toString() ?? 'Pengguna Curhatin',
+            userAvatar: raw['user_avatar']?.toString() ?? 'https://i.pravatar.cc/150?img=1',
+            content: raw['content']?.toString() ?? '',
+            createdAt: DateTime.tryParse(raw['created_at']?.toString() ?? '') ?? DateTime.now(),
+            likeCount: int.tryParse(raw['like_count']?.toString() ?? '') ?? 0,
+            isLiked: raw['is_liked'] == true,
+            replies: const [],
+            showReplies: false,
+          );
+        }).toList();
+      });
+      widget.onCommentCountChanged(_comments.length);
+    }
   }
 
   @override
@@ -110,8 +139,13 @@ class _CommentBottomSheetState extends State<CommentBottomSheet> {
     final text = _commentController.text.trim();
     if (text.isEmpty) return;
 
+    final currentName = ApiService.currentUser?['name']?.toString() ?? 'Aku';
+    final currentUserId = ApiService.currentUser?['id']?.toString() ?? 'current_user';
+    final isReply = _replyingToCommentId != null;
+    final replyToName = _replyingToName;
+
     setState(() {
-      if (_replyingToCommentId != null) {
+      if (isReply) {
         // Add reply to specific comment
         final idx =
             _comments.indexWhere((c) => c.id == _replyingToCommentId);
@@ -119,8 +153,8 @@ class _CommentBottomSheetState extends State<CommentBottomSheet> {
           final newReply = ReplyModel(
             id: 'r_${DateTime.now().millisecondsSinceEpoch}',
             commentId: _replyingToCommentId!,
-            userId: 'current_user',
-            userName: 'Aku',
+            userId: currentUserId,
+            userName: currentName,
             userAvatar: 'https://i.pravatar.cc/150?img=1',
             content: text,
             createdAt: DateTime.now(),
@@ -137,8 +171,8 @@ class _CommentBottomSheetState extends State<CommentBottomSheet> {
         final newComment = CommentModel(
           id: 'c_${DateTime.now().millisecondsSinceEpoch}',
           discussionId: widget.discussionId,
-          userId: 'current_user',
-          userName: 'Aku',
+          userId: currentUserId,
+          userName: currentName,
           userAvatar: 'https://i.pravatar.cc/150?img=1',
           content: text,
           createdAt: DateTime.now(),
@@ -151,6 +185,14 @@ class _CommentBottomSheetState extends State<CommentBottomSheet> {
         widget.onCommentCountChanged(_comments.length);
       }
     });
+
+    if (int.tryParse(widget.discussionId) != null) {
+      final payloadText = (isReply && replyToName != null) ? '@$replyToName $text' : text;
+      ApiService.createForumComment(
+        postId: widget.discussionId,
+        content: payloadText,
+      );
+    }
 
     _commentController.clear();
     _focusNode.unfocus();

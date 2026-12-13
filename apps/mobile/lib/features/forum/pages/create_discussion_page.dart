@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import '../../../services/api_service.dart';
 import '../theme/forum_theme.dart';
 import '../models/discussion_model.dart';
 
@@ -32,21 +33,39 @@ class _CreateDiscussionPageState extends State<CreateDiscussionPage> {
     if (!_isValid) return;
     setState(() => _isPublishing = true);
 
-    // Simulate network delay
-    await Future.delayed(const Duration(milliseconds: 600));
+    final content = _contentController.text.trim();
+    final res = await ApiService.createForumPost(content: content);
 
-    final newDiscussion = DiscussionModel(
-      id: 'new_${DateTime.now().millisecondsSinceEpoch}',
-      userId: 'current_user',
-      userName: 'Aku',
-      userAvatar: 'https://i.pravatar.cc/150?img=1',
-      content: _contentController.text.trim(),
-      category: 'Curhat',
-      createdAt: DateTime.now(),
-      likeCount: 0,
-      commentCount: 0,
-      isLiked: false,
-    );
+    DiscussionModel newDiscussion;
+    if (res['success'] == true && res['data'] is Map) {
+      final raw = res['data'] as Map;
+      newDiscussion = DiscussionModel(
+        id: raw['id']?.toString() ?? 'new_${DateTime.now().millisecondsSinceEpoch}',
+        userId: raw['user_id']?.toString() ?? (ApiService.currentUser?['id']?.toString() ?? 'current_user'),
+        userName: raw['user_name']?.toString() ?? (ApiService.currentUser?['name']?.toString() ?? 'Aku'),
+        userAvatar: raw['user_avatar']?.toString() ?? 'https://i.pravatar.cc/150?img=1',
+        content: raw['content']?.toString() ?? content,
+        category: raw['category']?.toString() ?? 'Curhat',
+        createdAt: DateTime.tryParse(raw['created_at']?.toString() ?? '') ?? DateTime.now(),
+        likeCount: int.tryParse(raw['like_count']?.toString() ?? '') ?? 0,
+        commentCount: int.tryParse(raw['comment_count']?.toString() ?? '') ?? 0,
+        isLiked: raw['is_liked'] == true,
+      );
+    } else {
+      await Future.delayed(const Duration(milliseconds: 600));
+      newDiscussion = DiscussionModel(
+        id: 'new_${DateTime.now().millisecondsSinceEpoch}',
+        userId: ApiService.currentUser?['id']?.toString() ?? 'current_user',
+        userName: ApiService.currentUser?['name']?.toString() ?? 'Aku',
+        userAvatar: 'https://i.pravatar.cc/150?img=1',
+        content: content,
+        category: 'Curhat',
+        createdAt: DateTime.now(),
+        likeCount: 0,
+        commentCount: 0,
+        isLiked: false,
+      );
+    }
 
     if (!mounted) return;
     setState(() => _isPublishing = false);
@@ -141,6 +160,10 @@ class _CreateDiscussionPageState extends State<CreateDiscussionPage> {
   }
 
   Widget _buildUserRow() {
+    final displayName = ApiService.currentUser?['name']?.toString().trim();
+    final name = (displayName != null && displayName.isNotEmpty) ? displayName : 'Aku';
+    final initial = name[0].toUpperCase();
+
     return Row(
       children: [
         Container(
@@ -154,10 +177,10 @@ class _CreateDiscussionPageState extends State<CreateDiscussionPage> {
               width: 2,
             ),
           ),
-          child: const Center(
+          child: Center(
             child: Text(
-              'A',
-              style: TextStyle(
+              initial,
+              style: const TextStyle(
                 color: AppColors.primary,
                 fontWeight: FontWeight.bold,
                 fontSize: 18,
@@ -170,7 +193,7 @@ class _CreateDiscussionPageState extends State<CreateDiscussionPage> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Aku',
+              name,
               style: AppTextStyles.heading3,
             ),
             Text(

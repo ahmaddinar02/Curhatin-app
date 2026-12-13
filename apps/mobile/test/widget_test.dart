@@ -8,11 +8,8 @@ void main() {
     // Build the app and trigger a frame.
     await tester.pumpWidget(const CurhatinApp());
 
-    // Verify ForumPage loads with the app title
-    expect(
-      find.text('Curhatin'),
-      findsNothing,
-    ); // title is in AppBar as RichText
+    // Verify LandingPage loads with the app title
+    expect(find.text('Curhatin'), findsOneWidget);
     expect(find.byType(MaterialApp), findsOneWidget);
   });
 }

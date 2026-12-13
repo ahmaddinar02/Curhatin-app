@@ -5,16 +5,22 @@ import '../features/chatbot/pages/chatbot_page.dart';
 import '../features/forum/pages/create_discussion_page.dart';
 import '../features/forum/pages/forum_page.dart';
 import '../features/journal/journal_page_screens.dart';
+import '../features/mood/data/mood_repository.dart';
+import '../features/mood/models/mood_entry_model.dart';
+import '../features/mood/pages/mood_tracker_page.dart';
 import '../features/relaxation/pages/relaxation_page.dart';
+import '../services/api_service.dart';
+import '../widgets/curhatin_bottom_nav.dart';
+import 'profile.dart';
 
 /// Halaman Dashboard (Beranda) yang tampil setelah login.
 class DashboardPage extends StatefulWidget {
-  /// Ubah default menjadi `true` ketika desain Pojok Relaksasi sudah final.
+  /// Parameter opsional untuk menonaktifkan Pojok Relaksasi bila diperlukan.
   final bool isRelaxationEnabled;
 
   const DashboardPage({
     super.key,
-    this.isRelaxationEnabled = false,
+    this.isRelaxationEnabled = true,
   });
 
   @override
@@ -29,6 +35,30 @@ class _DashboardPageState extends State<DashboardPage> {
   static const Color _bg = Color(0xFFD9EAFD);
 
   int? _selectedMood;
+
+  @override
+  void initState() {
+    super.initState();
+    _syncMoodFromRepo();
+    MoodRepository.instance.addListener(_syncMoodFromRepo);
+    MoodRepository.instance.syncFromBackend();
+  }
+
+  @override
+  void dispose() {
+    MoodRepository.instance.removeListener(_syncMoodFromRepo);
+    super.dispose();
+  }
+
+  void _syncMoodFromRepo() {
+    final entry = MoodRepository.instance.getEntry(DateTime.now());
+    final nextMood = entry?.level.index;
+    if (nextMood != _selectedMood && mounted) {
+      setState(() => _selectedMood = nextMood);
+    } else {
+      _selectedMood = nextMood;
+    }
+  }
 
   static const List<_Mood> _moods = [
     _Mood('Sangat\nBuruk', Icons.sentiment_very_dissatisfied_rounded,
@@ -73,6 +103,10 @@ class _DashboardPageState extends State<DashboardPage> {
   }
 
   void _selectMood(int index) {
+    MoodRepository.instance.saveEntry(
+      date: DateTime.now(),
+      level: MoodLevel.fromDashboardIndex(index),
+    );
     setState(() => _selectedMood = index);
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
@@ -97,7 +131,7 @@ class _DashboardPageState extends State<DashboardPage> {
         children: [
           Positioned.fill(
             child: Image.asset(
-              'assets/image/bg_bubble.jpg',
+              'assets/image/Background_2.png',
               fit: BoxFit.cover,
               errorBuilder: (_, _, _) => const DecoratedBox(
                 decoration: BoxDecoration(
@@ -122,16 +156,26 @@ class _DashboardPageState extends State<DashboardPage> {
                   const SizedBox(height: 14),
                   _buildMoodCard(),
                   const SizedBox(height: 14),
-                  _buildWideCard(
-                    icon: Icons.assignment_outlined,
+                  _buildFeatureWideCard(
+                    leading: const _AssessmentIcon(),
                     title: 'Asesmen Mandiri',
-                    subtitle: 'Kenali kondisi mentalmu\nlebih dalam dengan DASS-21.',
+                    subtitle:
+                        'Kenali kondisi mentalmu\nlebih dalam dengan DASS-21.',
                     actionLabel: 'Mulai',
                     onTap: () => _open(const AssessmentIntroPage()),
                   ),
                   const SizedBox(height: 12),
-                  _buildWideCard(
-                    icon: Icons.self_improvement_rounded,
+                  _buildFeatureWideCard(
+                    leading: SizedBox(
+                      width: 72,
+                      height: 72,
+                      child: Image.asset(
+                        'assets/image/maskot 7.png',
+                        fit: BoxFit.contain,
+                        errorBuilder: (_, _, _) =>
+                            _iconBadge(Icons.self_improvement_rounded, 64),
+                      ),
+                    ),
                     title: 'Pojok Relaksasi',
                     subtitle: 'Luangkan waktu sejenak untuk\nmenenangkan diri',
                     actionLabel: 'Lihat Semua',
@@ -143,24 +187,13 @@ class _DashboardPageState extends State<DashboardPage> {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         Expanded(
-                          child: _buildSmallCard(
-                            icon: Icons.menu_book_rounded,
-                            title: 'Jurnal Digital',
-                            subtitle: 'Tulis apa yang kamu rasakan hari ini.',
-                            actionLabel: 'Buka Jurnal',
-                            onTap: () => _open(const JournalPage()),
-                          ),
+                          flex: 10,
+                          child: _buildJournalCard(),
                         ),
                         const SizedBox(width: 12),
                         Expanded(
-                          child: _buildSmallCard(
-                            imageAsset: 'assets/images/chatbot_logo.png',
-                            icon: Icons.smart_toy_outlined,
-                            title: 'Ngobrol dengan Athena...',
-                            subtitle: 'Curhatin apa yang ada di pikiranmu.',
-                            actionLabel: 'Mulai Chat',
-                            onTap: () => _open(const ChatbotPage()),
-                          ),
+                          flex: 11,
+                          child: _buildAthenaCard(),
                         ),
                       ],
                     ),
@@ -173,7 +206,12 @@ class _DashboardPageState extends State<DashboardPage> {
           ),
         ],
       ),
-      bottomNavigationBar: _buildBottomNav(),
+      bottomNavigationBar: CurhatinBottomNav(
+        activeIndex: 0,
+        onHomeTap: () {},
+        onActivityTap: () => _open(const MoodTrackerPage()),
+        onProfileTap: () => _open(const ProfilePage()),
+      ),
     );
   }
 
@@ -206,7 +244,7 @@ class _DashboardPageState extends State<DashboardPage> {
         const SizedBox(width: 8),
         _circleIconButton(
           Icons.settings_outlined,
-          () => _showSoon('Pengaturan'),
+          () => _open(const ProfilePage()),
         ),
       ],
     );
@@ -229,23 +267,28 @@ class _DashboardPageState extends State<DashboardPage> {
 
   // ── GREETING ───────────────────────────────────────────────────────
   Widget _buildGreeting() {
+    final userName = ApiService.currentUser?['name']?.toString().trim();
+    final greetingText = (userName != null && userName.isNotEmpty)
+        ? 'Hai, $userName !!'
+        : 'Hai !!';
+
     return Row(
       crossAxisAlignment: CrossAxisAlignment.end,
       children: [
-        const Expanded(
+        Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Hai !!',
-                style: TextStyle(
+                greetingText,
+                style: const TextStyle(
                   color: _navy,
                   fontSize: 22,
                   fontWeight: FontWeight.w800,
                 ),
               ),
-              SizedBox(height: 2),
-              Text(
+              const SizedBox(height: 2),
+              const Text(
                 'Semoga hari ini\nlebih baik dari kemarin.',
                 style: TextStyle(color: _grey, fontSize: 12, height: 1.4),
               ),
@@ -332,14 +375,22 @@ class _DashboardPageState extends State<DashboardPage> {
               );
             }),
           ),
+          const SizedBox(height: 4),
+          Align(
+            alignment: Alignment.centerRight,
+            child: GestureDetector(
+              onTap: () => _open(const MoodTrackerPage()),
+              child: _actionLink('Selengkapnya'),
+            ),
+          ),
         ],
       ),
     );
   }
 
   // ── KARTU MENU ─────────────────────────────────────────────────────
-  Widget _buildWideCard({
-    required IconData icon,
+  Widget _buildFeatureWideCard({
+    required Widget leading,
     required String title,
     required String subtitle,
     required String actionLabel,
@@ -347,75 +398,278 @@ class _DashboardPageState extends State<DashboardPage> {
   }) {
     return GestureDetector(
       onTap: onTap,
-      child: _card(
+      child: _cloudCard(
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
         child: Row(
+          crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            _iconBadge(icon, 52),
-            const SizedBox(width: 12),
+            leading,
+            const SizedBox(width: 14),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(title,
-                      style: const TextStyle(
-                          color: _navy,
-                          fontSize: 14,
-                          fontWeight: FontWeight.w800)),
-                  const SizedBox(height: 2),
-                  Text(subtitle,
-                      style: const TextStyle(
-                          color: _grey, fontSize: 11, height: 1.35)),
+                  Text(
+                    title,
+                    style: const TextStyle(
+                      color: _navy,
+                      fontSize: 15.5,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    subtitle,
+                    style: const TextStyle(
+                      color: _grey,
+                      fontSize: 12,
+                      height: 1.4,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: _actionLink(actionLabel, fontSize: 12.5),
+                  ),
                 ],
               ),
             ),
-            const SizedBox(width: 6),
-            _actionLink(actionLabel),
           ],
         ),
       ),
     );
   }
 
-  Widget _buildSmallCard({
-    String? imageAsset,
-    required IconData icon,
-    required String title,
-    required String subtitle,
-    required String actionLabel,
-    required VoidCallback onTap,
-  }) {
+  Widget _buildJournalCard() {
     return GestureDetector(
-      onTap: onTap,
-      child: _card(
-        padding: const EdgeInsets.all(12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            if (imageAsset != null)
-              SizedBox(
-                width: 40,
-                height: 40,
-                child: Image.asset(
-                  imageAsset,
-                  fit: BoxFit.contain,
-                  errorBuilder: (_, _, _) => _iconBadge(icon, 40),
+      onTap: () => _open(const JournalPage()),
+      child: _cloudCard(
+        padding: const EdgeInsets.fromLTRB(12, 14, 12, 14),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 142),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const _JournalIcon(),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'Jurnal Digital',
+                          style: TextStyle(
+                            color: _navy,
+                            fontSize: 13,
+                            fontWeight: FontWeight.w800,
+                            height: 1.2,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          'Tulis apa yang kamu rasakan hari ini.',
+                          maxLines: 3,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: _grey,
+                            fontSize: 10.5,
+                            height: 1.35,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              _actionLink('Buka Jurnal', fontSize: 12),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildAthenaCard() {
+    return GestureDetector(
+      onTap: () => _open(const ChatbotPage()),
+      child: _cloudCard(
+        padding: EdgeInsets.zero,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 142),
+          child: Stack(
+            children: [
+              Positioned(
+                right: -8,
+                bottom: -6,
+                width: 102,
+                height: 102,
+                child: IgnorePointer(
+                  child: Image.asset(
+                    'assets/image/maskot 8.png',
+                    fit: BoxFit.contain,
+                    alignment: Alignment.bottomRight,
+                    errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                  ),
                 ),
-              )
-            else
-              _iconBadge(icon, 40),
-            const SizedBox(height: 8),
-            Text(title,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                    color: _navy, fontSize: 12, fontWeight: FontWeight.w800)),
-            const SizedBox(height: 2),
-            Text(subtitle,
-                maxLines: 3,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(color: _grey, fontSize: 10, height: 1.3)),
-            const SizedBox(height: 8),
-            _actionLink(actionLabel),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 14, 12, 14),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        const _ChatBubbleIcon(),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text(
+                                'Ngobrol dengan',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  color: _navy,
+                                  fontSize: 10.5,
+                                  fontWeight: FontWeight.w700,
+                                  height: 1.2,
+                                ),
+                              ),
+                              Row(
+                                crossAxisAlignment: CrossAxisAlignment.baseline,
+                                textBaseline: TextBaseline.alphabetic,
+                                children: const [
+                                  Text(
+                                    'Athena',
+                                    style: TextStyle(
+                                      color: _navy,
+                                      fontSize: 14.5,
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                                  ),
+                                  SizedBox(width: 1),
+                                  Text(
+                                    'AI',
+                                    style: TextStyle(
+                                      color: _navy,
+                                      fontSize: 8.5,
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    Padding(
+                      padding: const EdgeInsets.only(right: 62),
+                      child: const Text(
+                        'Ceritakan apa yang\nada di pikiranmu.',
+                        maxLines: 3,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: _grey,
+                          fontSize: 10,
+                          height: 1.35,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    _actionLink('Mulai Chat', fontSize: 12),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _cloudCard({
+    required Widget child,
+    EdgeInsetsGeometry padding = EdgeInsets.zero,
+  }) {
+    return Container(
+      width: double.infinity,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(24),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFF4A90D9).withValues(alpha: 0.14),
+            blurRadius: 18,
+            offset: const Offset(0, 6),
+          ),
+        ],
+      ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(24),
+        child: Stack(
+          children: [
+            const Positioned.fill(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [Colors.white, Color(0xFFEAF4FF)],
+                  ),
+                ),
+              ),
+            ),
+            Positioned(
+              left: -18,
+              bottom: -24,
+              child: IgnorePointer(
+                child: Container(
+                  width: 72,
+                  height: 72,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: const Color(0xFFD6E9FF).withValues(alpha: 0.45),
+                  ),
+                ),
+              ),
+            ),
+            Positioned(
+              right: 26,
+              bottom: -28,
+              child: IgnorePointer(
+                child: Container(
+                  width: 82,
+                  height: 82,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: Colors.white.withValues(alpha: 0.65),
+                  ),
+                ),
+              ),
+            ),
+            Positioned(
+              right: -20,
+              bottom: -18,
+              child: IgnorePointer(
+                child: Container(
+                  width: 76,
+                  height: 76,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: const Color(0xFFD6E9FF).withValues(alpha: 0.55),
+                  ),
+                ),
+              ),
+            ),
+            Padding(padding: padding, child: child),
           ],
         ),
       ),
@@ -456,172 +710,26 @@ class _DashboardPageState extends State<DashboardPage> {
               ],
             ),
           ),
-          const SizedBox(height: 12),
-          GestureDetector(
-            onTap: () => _open(const ForumPage()),
-            child: Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: const Color(0xFFF3F7FF),
-                borderRadius: BorderRadius.circular(14),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      const CircleAvatar(
-                        radius: 14,
-                        backgroundColor: Color(0xFFDCE8FB),
-                        child: Text('A',
-                            style: TextStyle(
-                                color: _blue,
-                                fontSize: 12,
-                                fontWeight: FontWeight.w800)),
-                      ),
-                      const SizedBox(width: 8),
-                      const Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text('Ahmad dani',
-                                style: TextStyle(
-                                    color: _navy,
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w700)),
-                            Text('7 jam lalu',
-                                style: TextStyle(color: _grey, fontSize: 10)),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-                  const Text(
-                    'Bagaimana cara kalian mengatasi rasa cemas saat banyak tugas menumpuk?',
-                    style: TextStyle(color: _navy, fontSize: 12, height: 1.4),
-                  ),
-                  const SizedBox(height: 8),
-                  const Row(
-                    mainAxisAlignment: MainAxisAlignment.end,
-                    children: [
-                      Icon(Icons.favorite_border_rounded, size: 14, color: _grey),
-                      SizedBox(width: 3),
-                      Text('14', style: TextStyle(color: _grey, fontSize: 11)),
-                      SizedBox(width: 12),
-                      Icon(Icons.chat_bubble_outline_rounded,
-                          size: 14, color: _grey),
-                      SizedBox(width: 3),
-                      Text('24', style: TextStyle(color: _grey, fontSize: 11)),
-                    ],
-                  ),
-                ],
+          const SizedBox(height: 14),
+          SizedBox(
+            width: double.infinity,
+            child: ElevatedButton.icon(
+              onPressed: () => _open(const CreateDiscussionPage()),
+              icon: const Icon(Icons.add_rounded, size: 16),
+              label: const Text('Buat Postingan'),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: _blue,
+                foregroundColor: Colors.white,
+                elevation: 0,
+                padding: const EdgeInsets.symmetric(vertical: 10),
+                textStyle: const TextStyle(
+                    fontSize: 12, fontWeight: FontWeight.w700),
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(20)),
               ),
             ),
-          ),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              Expanded(
-                child: ElevatedButton.icon(
-                  onPressed: () => _open(const CreateDiscussionPage()),
-                  icon: const Icon(Icons.add_rounded, size: 16),
-                  label: const Text('Buat Postingan'),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: _blue,
-                    foregroundColor: Colors.white,
-                    elevation: 0,
-                    padding: const EdgeInsets.symmetric(vertical: 10),
-                    textStyle: const TextStyle(
-                        fontSize: 11, fontWeight: FontWeight.w700),
-                    shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(20)),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: OutlinedButton(
-                  onPressed: () => _showSoon('Post anonim'),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: _blue,
-                    side: const BorderSide(color: _blue),
-                    padding: const EdgeInsets.symmetric(vertical: 10),
-                    textStyle: const TextStyle(
-                        fontSize: 11, fontWeight: FontWeight.w700),
-                    shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(20)),
-                  ),
-                  child: const Text('Post Anonim'),
-                ),
-              ),
-            ],
           ),
         ],
-      ),
-    );
-  }
-
-  // ── BOTTOM NAV ─────────────────────────────────────────────────────
-  Widget _buildBottomNav() {
-    return SafeArea(
-      top: false,
-      child: Container(
-        margin: const EdgeInsets.fromLTRB(16, 0, 16, 10),
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(28),
-          boxShadow: [
-            BoxShadow(
-              color: const Color(0xFF4A90D9).withValues(alpha: 0.18),
-              blurRadius: 16,
-              offset: const Offset(0, 4),
-            ),
-          ],
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.spaceAround,
-          children: [
-            _navItem(Icons.home_rounded, 'Beranda', true, () {}),
-            _navItem(Icons.history_rounded, 'Aktivitas', false,
-                () => _open(const JournalPage())),
-            _navItem(Icons.person_outline_rounded, 'Profil', false,
-                () => _showSoon('Halaman profil')),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _navItem(
-      IconData icon, String label, bool active, VoidCallback onTap) {
-    return GestureDetector(
-      onTap: onTap,
-      behavior: HitTestBehavior.opaque,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 180),
-        padding: EdgeInsets.symmetric(horizontal: active ? 18 : 12, vertical: 8),
-        decoration: BoxDecoration(
-          color: active ? const Color(0xFFE3EEFF) : Colors.transparent,
-          borderRadius: BorderRadius.circular(22),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, color: active ? _blue : _grey, size: 22),
-            const SizedBox(width: 6),
-            Text(
-              label,
-              style: TextStyle(
-                color: active ? _blue : _grey,
-                fontSize: 12,
-                fontWeight: active ? FontWeight.w700 : FontWeight.w500,
-              ),
-            ),
-          ],
-        ),
       ),
     );
   }
@@ -661,15 +769,253 @@ class _DashboardPageState extends State<DashboardPage> {
     );
   }
 
-  Widget _actionLink(String label) {
+  Widget _actionLink(String label, {double fontSize = 11}) {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text(label,
-            style: const TextStyle(
-                color: _blue, fontSize: 11, fontWeight: FontWeight.w700)),
+        Text(
+          label,
+          style: TextStyle(
+            color: _blue,
+            fontSize: fontSize,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
         const Icon(Icons.chevron_right_rounded, color: _blue, size: 16),
       ],
+    );
+  }
+}
+
+class _AssessmentIcon extends StatelessWidget {
+  const _AssessmentIcon();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 64,
+      height: 64,
+      decoration: const BoxDecoration(
+        color: Color(0xFFE7F2FF),
+        shape: BoxShape.circle,
+      ),
+      child: Center(
+        child: SizedBox(
+          width: 36,
+          height: 42,
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              Container(
+                margin: const EdgeInsets.only(top: 5),
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [Color(0xFF8CC8FF), Color(0xFF4598F7)],
+                  ),
+                  borderRadius: BorderRadius.circular(7),
+                ),
+                padding: const EdgeInsets.fromLTRB(5, 7, 5, 5),
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 4,
+                    vertical: 3,
+                  ),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Row(
+                        children: [
+                          const Icon(
+                            Icons.favorite_rounded,
+                            size: 6,
+                            color: Color(0xFF4598F7),
+                          ),
+                          const SizedBox(width: 2),
+                          Expanded(
+                            child: Container(
+                              height: 2,
+                              decoration: BoxDecoration(
+                                color: const Color(0xFF4598F7),
+                                borderRadius: BorderRadius.circular(2),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 2.5),
+                      Container(
+                        height: 2,
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF4598F7),
+                          borderRadius: BorderRadius.circular(2),
+                        ),
+                      ),
+                      const SizedBox(height: 2.5),
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: Container(
+                          height: 2,
+                          width: 11,
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF9AC9FA),
+                            borderRadius: BorderRadius.circular(2),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              Positioned(
+                top: 1,
+                child: Container(
+                  width: 14,
+                  height: 7,
+                  decoration: BoxDecoration(
+                    color: const Color(0xFF3E8BF0),
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _JournalIcon extends StatelessWidget {
+  const _JournalIcon();
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      width: 42,
+      height: 42,
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Positioned(
+            left: 2,
+            top: 4,
+            child: Container(
+              width: 28,
+              height: 34,
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [Color(0xFF6AB7FF), Color(0xFF2874E6)],
+                ),
+                borderRadius: BorderRadius.circular(7),
+                boxShadow: [
+                  BoxShadow(
+                    color: const Color(0xFF2874E6).withValues(alpha: 0.25),
+                    blurRadius: 6,
+                    offset: const Offset(0, 3),
+                  ),
+                ],
+              ),
+              padding: const EdgeInsets.fromLTRB(7, 8, 7, 8),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Container(
+                    height: 2.5,
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Container(
+                    height: 2.5,
+                    width: 10,
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.85),
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          Positioned(
+            right: 0,
+            bottom: 3,
+            child: Transform.rotate(
+              angle: 0.35,
+              child: Container(
+                width: 9,
+                height: 26,
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [Color(0xFF79C4FF), Color(0xFF2B6FDE)],
+                  ),
+                  borderRadius: BorderRadius.circular(4),
+                  border: Border.all(color: Colors.white, width: 1),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ChatBubbleIcon extends StatelessWidget {
+  const _ChatBubbleIcon();
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: 36,
+      height: 34,
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFF77C3FF), Color(0xFF2676E8)],
+        ),
+        borderRadius: const BorderRadius.only(
+          topLeft: Radius.circular(18),
+          topRight: Radius.circular(18),
+          bottomRight: Radius.circular(18),
+          bottomLeft: Radius.circular(6),
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFF2676E8).withValues(alpha: 0.22),
+            blurRadius: 6,
+            offset: const Offset(0, 3),
+          ),
+        ],
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: List.generate(
+          3,
+          (index) => Container(
+            width: 4,
+            height: 4,
+            margin: EdgeInsets.only(right: index == 2 ? 0 : 3),
+            decoration: const BoxDecoration(
+              color: Colors.white,
+              shape: BoxShape.circle,
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

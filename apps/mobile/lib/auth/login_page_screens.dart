@@ -349,46 +349,6 @@ class _LoginPageState extends State<LoginPage> {
     );
   }
 
-  Widget _phoneBox() {
-    return Container(
-      height: 50,
-      decoration: BoxDecoration(
-        color: const Color(0xFFF3F5FA),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE5EAF2), width: 1.1),
-      ),
-      child: Row(
-        children: [
-          const SizedBox(width: 12),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(2),
-            child: SizedBox(
-              width: 20, height: 13,
-              child: Column(children: [
-                Expanded(child: Container(color: const Color(0xFFE53935))),
-                Expanded(child: Container(color: Colors.white)),
-              ]),
-            ),
-          ),
-          const SizedBox(width: 6),
-          const Text('+62', style: TextStyle(color: Color(0xFF505F79), fontSize: 14, fontWeight: FontWeight.w600)),
-          const Icon(Icons.keyboard_arrow_down_rounded, color: Color(0xFF505F79), size: 18),
-          const SizedBox(width: 6),
-          Container(height: 20, width: 1, color: const Color(0xFFCBD5E1)),
-          const SizedBox(width: 10),
-          Expanded(
-            child: TextField(
-              controller: _phoneController,
-              keyboardType: TextInputType.phone,
-              style: _inputTextStyle,
-              decoration: _inputDeco('Nomor telepon'),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
   InputDecoration _inputDeco(String hint) => InputDecoration(
     isDense: true, hintText: hint,
     hintStyle: const TextStyle(color: Color(0xFF909EB5), fontSize: 14),
