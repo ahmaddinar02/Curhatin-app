@@ -37,11 +37,12 @@ class EnsureUserRole
         if (!$user || $user->role !== 'user' || $user->status !== 'aktif') {
             return response()->json([
                 'status'  => 'error',
-                'message' => 'Akses ditolak. Fitur forum diskusi hanya dapat dijalankan oleh akun dengan role user yang aktif.',
+                'message' => 'Akses ditolak. Fitur ini hanya dapat dijalankan oleh akun dengan role user yang aktif.',
             ], 403);
         }
 
         $request->attributes->set('forum_user', $user);
+        $request->attributes->set('active_user', $user);
 
         return $next($request);
     }

@@ -3,6 +3,7 @@
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\ChatbotController;
 use App\Http\Controllers\ForumController;
 use App\Http\Controllers\JournalController;
 
@@ -33,6 +34,14 @@ Route::prefix('forum')->middleware('role.user')->group(function () {
     Route::post('/posts/{id}/like', [ForumController::class, 'toggleLike']);
     Route::get('/posts/{id}/comments', [ForumController::class, 'comments']);
     Route::post('/posts/{id}/comments', [ForumController::class, 'storeComment']);
+});
+
+// === AI CHATBOT ATHENA ROUTES (Hanya untuk akun aktif dengan role 'user') ===
+Route::prefix('chatbot')->middleware('role.user')->group(function () {
+    Route::get('/sessions', [ChatbotController::class, 'index']);
+    Route::get('/sessions/{id}/messages', [ChatbotController::class, 'messages']);
+    Route::post('/messages', [ChatbotController::class, 'sendMessage']);
+    Route::delete('/sessions/{id}', [ChatbotController::class, 'destroy']);
 });
 
 // === PROTECTED ROUTES (Sanctum) ===

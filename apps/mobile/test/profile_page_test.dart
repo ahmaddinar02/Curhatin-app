@@ -1,11 +1,23 @@
+import 'package:curhatin/auth/login_page_screens.dart';
+import 'package:curhatin/core/app_settings.dart';
 import 'package:curhatin/features/journal/journal_page_screens.dart';
 import 'package:curhatin/features/mood/pages/mood_tracker_page.dart';
 import 'package:curhatin/screens/profile.dart';
+import 'package:curhatin/services/api_service.dart';
 import 'package:curhatin/widgets/curhatin_bottom_nav.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  setUp(() {
+    AppSettings.instance.reset();
+    AppSettings.instance.nowProvider = () => DateTime(2026, 12, 13, 12, 0);
+  });
+
+  tearDown(() {
+    AppSettings.instance.reset();
+  });
+
   testWidgets(
     'ProfilePage menampilkan Background_1, avatar inisial N, semua menu akun & settings, dan footer aktif di Profil',
     (WidgetTester tester) async {
@@ -37,18 +49,20 @@ void main() {
       expect(find.text('Configuration'), findsOneWidget);
 
       const settingsItems = [
-        'Notifications',
         'Reminder Settings',
         'Appearance',
         'Language',
-        'Change Password',
         'Privacy & Security',
         'Terms & Conditions',
         'About Curhatin',
+        'Logout',
       ];
       for (final item in settingsItems) {
         expect(find.text(item), findsOneWidget);
       }
+
+      expect(find.text('Notifications'), findsNothing);
+      expect(find.text('Change Password'), findsNothing);
 
       final nav = tester.widget<CurhatinBottomNav>(
         find.byType(CurhatinBottomNav),
@@ -138,6 +152,43 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('English'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'Mengetuk Logout membuka konfirmasi, menghapus sesi, dan berpindah ke LoginPage',
+    (WidgetTester tester) async {
+      tester.view.physicalSize = const Size(800, 1000);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      ApiService.token = 'dummy-token';
+      ApiService.currentUser = {'id': 2, 'nama': 'Naufal Ahmad', 'role': 'user'};
+
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: ProfilePage(),
+        ),
+      );
+
+      final logoutBtn = find.byKey(const Key('profile_logout_button'));
+      await tester.ensureVisible(logoutBtn);
+      await tester.pumpAndSettle();
+      await tester.tap(logoutBtn);
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text('Apakah Anda yakin ingin keluar dari akun ini?'),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.byKey(const Key('logout_confirm_button')));
+      await tester.pumpAndSettle();
+
+      expect(ApiService.token, isNull);
+      expect(ApiService.currentUser, isNull);
+      expect(find.byType(LoginPage), findsOneWidget);
     },
   );
 }

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/app_settings.dart';
 import '../data/mood_repository.dart';
 import '../models/mood_entry_model.dart';
 import '../theme/mood_theme.dart';
@@ -28,6 +29,7 @@ class MoodTrackerPage extends StatefulWidget {
 }
 
 class _MoodTrackerPageState extends State<MoodTrackerPage> {
+  final AppSettings _settings = AppSettings.instance;
   late final MoodRepository _repo;
   late final DateTime _today;
   late DateTime _selectedDate;
@@ -45,11 +47,13 @@ class _MoodTrackerPageState extends State<MoodTrackerPage> {
     _weekAnchor = _today;
     _monthAnchor = DateTime(_today.year, _today.month, 1);
     _repo.addListener(_onRepositoryChanged);
+    _settings.addListener(_onRepositoryChanged);
   }
 
   @override
   void dispose() {
     _repo.removeListener(_onRepositoryChanged);
+    _settings.removeListener(_onRepositoryChanged);
     super.dispose();
   }
 
@@ -140,9 +144,10 @@ class _MoodTrackerPageState extends State<MoodTrackerPage> {
   Widget build(BuildContext context) {
     final dates = _activeDates;
     final stats = _repo.calculateStats(dates);
+    final isDark = _settings.isDark;
 
     return Scaffold(
-      backgroundColor: MoodColors.backgroundFallbackTop,
+      backgroundColor: CurhatinColors.scaffoldBg(isDark),
       extendBody: true,
       body: Stack(
         children: [
@@ -165,6 +170,7 @@ class _MoodTrackerPageState extends State<MoodTrackerPage> {
               ),
             ),
           ),
+          CurhatinColors.darkSkyOverlay(isDark),
 
           SafeArea(
             child: SingleChildScrollView(
@@ -172,16 +178,26 @@ class _MoodTrackerPageState extends State<MoodTrackerPage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  _buildTopBar(context),
+                  _buildTopBar(context, isDark),
                   const SizedBox(height: 14),
-                  const Text(
-                    'Kalender Mood &\nAktivitas',
-                    style: MoodTextStyles.pageHeading,
+                  Text(
+                    _settings.tr(
+                      'Kalender Mood &\nAktivitas',
+                      'Mood & Activity\nCalendar',
+                    ),
+                    style: MoodTextStyles.pageHeading.copyWith(
+                      color: CurhatinColors.heading(isDark),
+                    ),
                   ),
                   const SizedBox(height: 6),
-                  const Text(
-                    'Jejak ketenangan dan kebiasaan baikmu setiap hari',
-                    style: MoodTextStyles.pageSubtitle,
+                  Text(
+                    _settings.tr(
+                      'Jejak ketenangan dan kebiasaan baikmu setiap hari',
+                      'Track your calm and daily positive habits',
+                    ),
+                    style: MoodTextStyles.pageSubtitle.copyWith(
+                      color: CurhatinColors.textMuted(isDark),
+                    ),
                   ),
                   const SizedBox(height: 14),
 
@@ -257,7 +273,7 @@ class _MoodTrackerPageState extends State<MoodTrackerPage> {
     );
   }
 
-  Widget _buildTopBar(BuildContext context) {
+  Widget _buildTopBar(BuildContext context, bool isDark) {
     return Row(
       children: [
         GestureDetector(
@@ -266,25 +282,30 @@ class _MoodTrackerPageState extends State<MoodTrackerPage> {
             width: 40,
             height: 40,
             decoration: BoxDecoration(
-              color: MoodColors.surfaceWhite,
+              color: CurhatinColors.circleBtnBg(isDark),
               shape: BoxShape.circle,
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withValues(alpha: 0.08),
+                  color: Colors.black.withValues(alpha: isDark ? 0.35 : 0.08),
                   blurRadius: 8,
                   offset: const Offset(0, 2),
                 ),
               ],
             ),
-            child: const Icon(
+            child: Icon(
               Icons.arrow_back_ios_new_rounded,
-              color: MoodColors.navy,
+              color: CurhatinColors.heading(isDark),
               size: 18,
             ),
           ),
         ),
         const SizedBox(width: 16),
-        const Text('Mood Tracker', style: MoodTextStyles.appBarTitle),
+        Text(
+          'Mood Tracker',
+          style: MoodTextStyles.appBarTitle.copyWith(
+            color: CurhatinColors.heading(isDark),
+          ),
+        ),
       ],
     );
   }
@@ -316,7 +337,9 @@ class _MoodTrackerPageState extends State<MoodTrackerPage> {
             ),
             const SizedBox(width: 4),
             Text(
-              todayLogged ? 'Ubah Mood Hari Ini' : 'Catat Mood Hari Ini',
+              todayLogged
+                  ? _settings.tr('Ubah Mood Hari Ini', 'Edit Today Mood')
+                  : _settings.tr('Catat Mood Hari Ini', 'Log Today Mood'),
               style: const TextStyle(
                 fontFamily: 'Poppins',
                 fontSize: 11,
@@ -331,17 +354,20 @@ class _MoodTrackerPageState extends State<MoodTrackerPage> {
   }
 
   Widget _buildFilterSwitch() {
+    final isDark = _settings.isDark;
     return Container(
       padding: const EdgeInsets.all(3),
       decoration: BoxDecoration(
-        color: MoodColors.surfaceWhite.withValues(alpha: 0.8),
+        color: isDark
+            ? CurhatinColors.surface(true)
+            : MoodColors.surfaceWhite.withValues(alpha: 0.8),
         borderRadius: BorderRadius.circular(20),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          _filterChip('7 Hari', MoodFilterRange.week),
-          _filterChip('30 Hari', MoodFilterRange.month),
+          _filterChip(_settings.tr('7 Hari', '7 Days'), MoodFilterRange.week),
+          _filterChip(_settings.tr('30 Hari', '30 Days'), MoodFilterRange.month),
         ],
       ),
     );
@@ -349,13 +375,16 @@ class _MoodTrackerPageState extends State<MoodTrackerPage> {
 
   Widget _filterChip(String label, MoodFilterRange range) {
     final isSelected = _filterRange == range;
+    final isDark = _settings.isDark;
     return GestureDetector(
       onTap: () => setState(() => _filterRange = range),
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 180),
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
         decoration: BoxDecoration(
-          color: isSelected ? MoodColors.summaryTop : Colors.transparent,
+          color: isSelected
+              ? (isDark ? CurhatinColors.navActiveBg(true) : MoodColors.summaryTop)
+              : Colors.transparent,
           borderRadius: BorderRadius.circular(16),
         ),
         child: Text(
@@ -364,7 +393,9 @@ class _MoodTrackerPageState extends State<MoodTrackerPage> {
             fontFamily: 'Poppins',
             fontSize: 11,
             fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-            color: isSelected ? MoodColors.navy : MoodColors.textSecondary,
+            color: isSelected
+                ? CurhatinColors.heading(isDark)
+                : CurhatinColors.textMuted(isDark),
           ),
         ),
       ),

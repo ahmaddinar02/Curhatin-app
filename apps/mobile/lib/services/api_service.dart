@@ -23,6 +23,9 @@ class ApiService {
   /// Token sesi pengguna aktif
   static String? token;
 
+  /// Optional HTTP client khusus unit/widget test
+  static http.Client? testClient;
+
   /// Data pengguna yang sedang login
   static Map<String, dynamic>? currentUser;
 
@@ -458,6 +461,183 @@ class ApiService {
           'forbidden': true,
           'message': data['message'] ??
               'Akses ditolak. Fitur forum diskusi hanya tersedia untuk akun role user.',
+        };
+      }
+    } catch (_) {}
+    return {'success': false, 'forbidden': false};
+  }
+
+  // ── AI CHATBOT ATHENA ─────────────────────────────────────────
+
+  static Future<http.Response> _httpGet(Uri url) {
+    if (testClient != null) {
+      return testClient!.get(url, headers: _headers);
+    }
+    return http.get(url, headers: _headers);
+  }
+
+  static Future<http.Response> _httpPost(Uri url, {Object? body}) {
+    if (testClient != null) {
+      return testClient!.post(url, headers: _headers, body: body);
+    }
+    return http.post(url, headers: _headers, body: body);
+  }
+
+  static Future<http.Response> _httpDelete(Uri url) {
+    if (testClient != null) {
+      return testClient!.delete(url, headers: _headers);
+    }
+    return http.delete(url, headers: _headers);
+  }
+
+  /// Ambil maksimal 10 riwayat sesi chat terakhir milik user aktif
+  static Future<Map<String, dynamic>> getChatSessions({int limit = 10}) async {
+    try {
+      final userId = currentUser?['id'] ?? currentUser?['id_user'];
+      final url = Uri.parse(
+        userId != null
+            ? '$baseUrl/chatbot/sessions?limit=$limit&user_id=$userId'
+            : '$baseUrl/chatbot/sessions?limit=$limit',
+      );
+      final response =
+          await _httpGet(url).timeout(const Duration(seconds: 8));
+      final data = jsonDecode(response.body);
+
+      if (response.statusCode == 200) {
+        return {
+          'success': true,
+          'forbidden': false,
+          'data': data['data'] ?? [],
+        };
+      }
+      if (response.statusCode == 403) {
+        return {
+          'success': false,
+          'forbidden': true,
+          'message': data['message'] ??
+              'Akses ditolak. Fitur chatbot hanya tersedia untuk akun role user.',
+          'data': [],
+        };
+      }
+    } catch (_) {}
+    return {'success': false, 'forbidden': false, 'data': []};
+  }
+
+  /// Ambil daftar pesan dalam satu sesi chatbot
+  static Future<Map<String, dynamic>> getChatMessages(String sessionId) async {
+    try {
+      final userId = currentUser?['id'] ?? currentUser?['id_user'];
+      final url = Uri.parse(
+        userId != null
+            ? '$baseUrl/chatbot/sessions/$sessionId/messages?user_id=$userId'
+            : '$baseUrl/chatbot/sessions/$sessionId/messages',
+      );
+      final response =
+          await _httpGet(url).timeout(const Duration(seconds: 8));
+      final data = jsonDecode(response.body);
+
+      if (response.statusCode == 200) {
+        return {
+          'success': true,
+          'forbidden': false,
+          'session': data['session'],
+          'data': data['data'] ?? [],
+        };
+      }
+      if (response.statusCode == 403) {
+        return {
+          'success': false,
+          'forbidden': true,
+          'message': data['message'] ??
+              'Akses ditolak. Fitur chatbot hanya tersedia untuk akun role user.',
+          'data': [],
+        };
+      }
+      return {
+        'success': false,
+        'forbidden': false,
+        'message': data['message'] ?? 'Gagal memuat riwayat pesan.',
+        'data': [],
+      };
+    } catch (_) {}
+    return {'success': false, 'forbidden': false, 'data': []};
+  }
+
+  /// Kirim pesan ke Athena AI via backend Laravel & Gemini API
+  static Future<Map<String, dynamic>> sendChatMessage({
+    required String message,
+    String? sessionId,
+  }) async {
+    try {
+      final userId = currentUser?['id'] ?? currentUser?['id_user'];
+      final parsedSessionId =
+          sessionId != null ? int.tryParse(sessionId) : null;
+      final url = Uri.parse('$baseUrl/chatbot/messages');
+      final response = await _httpPost(
+        url,
+        body: jsonEncode({
+          'message': message,
+          'session_id': ?parsedSessionId,
+          'user_id': ?userId,
+        }),
+      ).timeout(const Duration(seconds: 30));
+      final data = jsonDecode(response.body);
+
+      if (response.statusCode == 201 || response.statusCode == 200) {
+        return {
+          'success': true,
+          'forbidden': false,
+          'session': data['session'],
+          'user_message': data['user_message'],
+          'bot_message': data['bot_message'],
+        };
+      }
+      if (response.statusCode == 403) {
+        return {
+          'success': false,
+          'forbidden': true,
+          'message': data['message'] ??
+              'Akses ditolak. Fitur chatbot hanya tersedia untuk akun role user.',
+        };
+      }
+      return {
+        'success': false,
+        'forbidden': false,
+        'backend_error': true,
+        'message': data['message'] ??
+            'Maaf, Athena mengalami kendala (${response.statusCode}).',
+        'detail': data['detail'],
+      };
+    } catch (_) {}
+    return {'success': false, 'forbidden': false, 'offline': true};
+  }
+
+  /// Soft delete sesi chatbot di backend
+  static Future<Map<String, dynamic>> deleteChatSession(String sessionId) async {
+    try {
+      final userId = currentUser?['id'] ?? currentUser?['id_user'];
+      final url = Uri.parse(
+        userId != null
+            ? '$baseUrl/chatbot/sessions/$sessionId?user_id=$userId'
+            : '$baseUrl/chatbot/sessions/$sessionId',
+      );
+      final response =
+          await _httpDelete(url).timeout(const Duration(seconds: 8));
+      final data = jsonDecode(response.body);
+
+      if (response.statusCode == 200) {
+        return {
+          'success': true,
+          'forbidden': false,
+          'message': data['message'],
+        };
+      }
+      if (response.statusCode == 403) {
+        return {
+          'success': false,
+          'forbidden': true,
+          'message': data['message'] ??
+              'Akses ditolak. Fitur chatbot hanya tersedia untuk akun role user.',
         };
       }
     } catch (_) {}

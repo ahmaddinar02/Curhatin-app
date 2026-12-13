@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../core/app_settings.dart';
 import '../features/assessment/assessment_intro_page.dart';
 import '../features/chatbot/pages/chatbot_page.dart';
 import '../features/forum/pages/create_discussion_page.dart';
@@ -29,10 +30,8 @@ class DashboardPage extends StatefulWidget {
 class _DashboardPageState extends State<DashboardPage> {
   // Palet warna mengikuti halaman auth & jurnal.
   static const Color _blue = Color(0xFF2B6FDE);
-  static const Color _navy = Color(0xFF061854);
-  static const Color _grey = Color(0xFF808EAA);
-  static const Color _bg = Color(0xFFD9EAFD);
 
+  final AppSettings _settings = AppSettings.instance;
   int? _selectedMood;
 
   @override
@@ -40,13 +39,24 @@ class _DashboardPageState extends State<DashboardPage> {
     super.initState();
     _syncMoodFromRepo();
     MoodRepository.instance.addListener(_syncMoodFromRepo);
+    _settings.addListener(_onSettingsChanged);
   }
 
   @override
   void dispose() {
     MoodRepository.instance.removeListener(_syncMoodFromRepo);
+    _settings.removeListener(_onSettingsChanged);
     super.dispose();
   }
+
+  void _onSettingsChanged() {
+    if (mounted) setState(() {});
+  }
+
+  bool get _isDark => _settings.isDark;
+  Color get _navyColor => CurhatinColors.heading(_isDark);
+  Color get _greyColor => CurhatinColors.textMuted(_isDark);
+  Color get _accentColor => CurhatinColors.accentBlue(_isDark);
 
   void _syncMoodFromRepo() {
     final entry = MoodRepository.instance.getEntry(DateTime.now());
@@ -80,7 +90,10 @@ class _DashboardPageState extends State<DashboardPage> {
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
-          content: Text(customMessage ?? '$feature segera hadir'),
+          content: Text(
+            customMessage ??
+                _settings.tr('$feature segera hadir', '$feature coming soon'),
+          ),
           backgroundColor: _blue,
           behavior: SnackBarBehavior.floating,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
@@ -95,9 +108,29 @@ class _DashboardPageState extends State<DashboardPage> {
       return;
     }
     _showSoon(
-      'Pojok Relaksasi',
-      customMessage: 'Fitur akan tersedia segera',
+      _settings.tr('Pojok Relaksasi', 'Relaxation Corner'),
+      customMessage: _settings.tr(
+        'Fitur akan tersedia segera',
+        'Feature coming soon',
+      ),
     );
+  }
+
+  String _moodLabel(int index) {
+    switch (index) {
+      case 0:
+        return _settings.tr('Sangat\nBuruk', 'Very\nBad');
+      case 1:
+        return _settings.tr('Buruk', 'Bad');
+      case 2:
+        return _settings.tr('Biasa\nSaja', 'Okay');
+      case 3:
+        return _settings.tr('Baik', 'Good');
+      case 4:
+        return _settings.tr('Sangat\nBaik', 'Very\nGood');
+      default:
+        return _moods[index].label;
+    }
   }
 
   void _selectMood(int index) {
@@ -111,7 +144,11 @@ class _DashboardPageState extends State<DashboardPage> {
       ..showSnackBar(
         SnackBar(
           content: Text(
-              'Perasaanmu hari ini: ${_moods[index].label.replaceAll('\n', ' ')}'),
+            _settings.tr(
+              'Perasaanmu hari ini: ${_moodLabel(index).replaceAll('\n', ' ')}',
+              'Your mood today: ${_moodLabel(index).replaceAll('\n', ' ')}',
+            ),
+          ),
           backgroundColor: _blue,
           behavior: SnackBarBehavior.floating,
           duration: const Duration(seconds: 2),
@@ -123,8 +160,9 @@ class _DashboardPageState extends State<DashboardPage> {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = _isDark;
     return Scaffold(
-      backgroundColor: _bg,
+      backgroundColor: CurhatinColors.scaffoldBg(isDark),
       body: Stack(
         children: [
           Positioned.fill(
@@ -142,6 +180,7 @@ class _DashboardPageState extends State<DashboardPage> {
               ),
             ),
           ),
+          CurhatinColors.darkSkyOverlay(isDark),
           SafeArea(
             child: SingleChildScrollView(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 20),
@@ -156,10 +195,12 @@ class _DashboardPageState extends State<DashboardPage> {
                   const SizedBox(height: 14),
                   _buildFeatureWideCard(
                     leading: const _AssessmentIcon(),
-                    title: 'Asesmen Mandiri',
-                    subtitle:
-                        'Kenali kondisi mentalmu\nlebih dalam dengan DASS-21.',
-                    actionLabel: 'Mulai',
+                    title: _settings.tr('Asesmen Mandiri', 'Self Assessment'),
+                    subtitle: _settings.tr(
+                      'Kenali kondisi mentalmu\nlebih dalam dengan DASS-21.',
+                      'Understand your mental condition\ndeeper with DASS-21.',
+                    ),
+                    actionLabel: _settings.tr('Mulai', 'Start'),
                     onTap: () => _open(const AssessmentIntroPage()),
                   ),
                   const SizedBox(height: 12),
@@ -174,9 +215,12 @@ class _DashboardPageState extends State<DashboardPage> {
                             _iconBadge(Icons.self_improvement_rounded, 64),
                       ),
                     ),
-                    title: 'Pojok Relaksasi',
-                    subtitle: 'Luangkan waktu sejenak untuk\nmenenangkan diri',
-                    actionLabel: 'Lihat Semua',
+                    title: _settings.tr('Pojok Relaksasi', 'Relaxation Corner'),
+                    subtitle: _settings.tr(
+                      'Luangkan waktu sejenak untuk\nmenenangkan diri',
+                      'Take a moment to\ncalm your mind',
+                    ),
+                    actionLabel: _settings.tr('Lihat Semua', 'See All'),
                     onTap: _onRelaxationTap,
                   ),
                   const SizedBox(height: 12),
@@ -215,16 +259,19 @@ class _DashboardPageState extends State<DashboardPage> {
 
   // ── TOP BAR ────────────────────────────────────────────────────────
   Widget _buildTopBar() {
+    final isDark = _isDark;
     return Row(
       children: [
         Image.asset(
-          'assets/images/curhatinlogo2.png',
+          isDark
+              ? 'assets/images/logo_curhatin_putih.png'
+              : 'assets/images/curhatinlogo2.png',
           height: 48,
           fit: BoxFit.contain,
-          errorBuilder: (_, _, _) => const Text(
+          errorBuilder: (_, _, _) => Text(
             'Curhatin',
             style: TextStyle(
-              color: Color(0xFF1B6FD8),
+              color: isDark ? Colors.white : const Color(0xFF1B6FD8),
               fontSize: 28,
               fontWeight: FontWeight.w900,
               letterSpacing: -1.0,
@@ -234,7 +281,7 @@ class _DashboardPageState extends State<DashboardPage> {
         const Spacer(),
         _circleIconButton(
           Icons.notifications_none_rounded,
-          () => _showSoon('Notifikasi'),
+          () => _showSoon(_settings.tr('Notifikasi', 'Notifications')),
         ),
         const SizedBox(width: 8),
         _circleIconButton(
@@ -246,16 +293,19 @@ class _DashboardPageState extends State<DashboardPage> {
   }
 
   Widget _circleIconButton(IconData icon, VoidCallback onTap) {
+    final isDark = _isDark;
     return GestureDetector(
       onTap: onTap,
       child: Container(
         width: 36,
         height: 36,
         decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: 0.85),
+          color: isDark
+              ? CurhatinColors.circleBtnBg(true)
+              : Colors.white.withValues(alpha: 0.85),
           shape: BoxShape.circle,
         ),
-        child: Icon(icon, color: _blue, size: 20),
+        child: Icon(icon, color: _accentColor, size: 20),
       ),
     );
   }
@@ -265,22 +315,25 @@ class _DashboardPageState extends State<DashboardPage> {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.end,
       children: [
-        const Expanded(
+        Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Hai !!',
+                _settings.tr('Hai !!', 'Hi !!'),
                 style: TextStyle(
-                  color: _navy,
+                  color: _navyColor,
                   fontSize: 22,
                   fontWeight: FontWeight.w800,
                 ),
               ),
-              SizedBox(height: 2),
+              const SizedBox(height: 2),
               Text(
-                'Semoga hari ini\nlebih baik dari kemarin.',
-                style: TextStyle(color: _grey, fontSize: 12, height: 1.4),
+                _settings.tr(
+                  'Semoga hari ini\nlebih baik dari kemarin.',
+                  'Hope today is\nbetter than yesterday.',
+                ),
+                style: TextStyle(color: _greyColor, fontSize: 12, height: 1.4),
               ),
             ],
           ),
@@ -306,10 +359,13 @@ class _DashboardPageState extends State<DashboardPage> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'Bagaimana perasaan anda hari ini?',
+          Text(
+            _settings.tr(
+              'Bagaimana perasaan anda hari ini?',
+              'How are you feeling today?',
+            ),
             style: TextStyle(
-                color: _navy, fontSize: 13, fontWeight: FontWeight.w700),
+                color: _navyColor, fontSize: 13, fontWeight: FontWeight.w700),
           ),
           const SizedBox(height: 10),
           Row(
@@ -346,10 +402,10 @@ class _DashboardPageState extends State<DashboardPage> {
                           child: Align(
                             alignment: Alignment.topCenter,
                             child: Text(
-                              mood.label,
+                              _moodLabel(i),
                               textAlign: TextAlign.center,
                               style: TextStyle(
-                                color: selected ? _navy : _grey,
+                                color: selected ? _navyColor : _greyColor,
                                 fontSize: 9,
                                 height: 1.2,
                                 fontWeight:
@@ -370,7 +426,7 @@ class _DashboardPageState extends State<DashboardPage> {
             alignment: Alignment.centerRight,
             child: GestureDetector(
               onTap: () => _open(const MoodTrackerPage()),
-              child: _actionLink('Selengkapnya'),
+              child: _actionLink(_settings.tr('Selengkapnya', 'See More')),
             ),
           ),
         ],
@@ -401,8 +457,8 @@ class _DashboardPageState extends State<DashboardPage> {
                 children: [
                   Text(
                     title,
-                    style: const TextStyle(
-                      color: _navy,
+                    style: TextStyle(
+                      color: _navyColor,
                       fontSize: 15.5,
                       fontWeight: FontWeight.w800,
                     ),
@@ -410,8 +466,8 @@ class _DashboardPageState extends State<DashboardPage> {
                   const SizedBox(height: 4),
                   Text(
                     subtitle,
-                    style: const TextStyle(
-                      color: _grey,
+                    style: TextStyle(
+                      color: _greyColor,
                       fontSize: 12,
                       height: 1.4,
                     ),
@@ -450,10 +506,10 @@ class _DashboardPageState extends State<DashboardPage> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text(
-                          'Jurnal Digital',
+                        Text(
+                          _settings.tr('Jurnal Digital', 'Digital Journal'),
                           style: TextStyle(
-                            color: _navy,
+                            color: _navyColor,
                             fontSize: 13,
                             fontWeight: FontWeight.w800,
                             height: 1.2,
@@ -461,11 +517,14 @@ class _DashboardPageState extends State<DashboardPage> {
                         ),
                         const SizedBox(height: 4),
                         Text(
-                          'Tulis apa yang kamu rasakan hari ini.',
+                          _settings.tr(
+                            'Tulis apa yang kamu rasakan hari ini.',
+                            'Write what you feel today.',
+                          ),
                           maxLines: 3,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            color: _grey,
+                          style: TextStyle(
+                            color: _greyColor,
                             fontSize: 10.5,
                             height: 1.35,
                           ),
@@ -475,7 +534,8 @@ class _DashboardPageState extends State<DashboardPage> {
                   ),
                 ],
               ),
-              _actionLink('Buka Jurnal', fontSize: 12),
+              _actionLink(_settings.tr('Buka Jurnal', 'Open Journal'),
+                  fontSize: 12),
             ],
           ),
         ),
@@ -521,12 +581,12 @@ class _DashboardPageState extends State<DashboardPage> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Text(
-                                'Ngobrol dengan',
+                              Text(
+                                _settings.tr('Ngobrol dengan', 'Chat with'),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
-                                  color: _navy,
+                                  color: _navyColor,
                                   fontSize: 10.5,
                                   fontWeight: FontWeight.w700,
                                   height: 1.2,
@@ -535,20 +595,20 @@ class _DashboardPageState extends State<DashboardPage> {
                               Row(
                                 crossAxisAlignment: CrossAxisAlignment.baseline,
                                 textBaseline: TextBaseline.alphabetic,
-                                children: const [
+                                children: [
                                   Text(
                                     'Athena',
                                     style: TextStyle(
-                                      color: _navy,
+                                      color: _navyColor,
                                       fontSize: 14.5,
                                       fontWeight: FontWeight.w800,
                                     ),
                                   ),
-                                  SizedBox(width: 1),
+                                  const SizedBox(width: 1),
                                   Text(
                                     'AI',
                                     style: TextStyle(
-                                      color: _navy,
+                                      color: _navyColor,
                                       fontSize: 8.5,
                                       fontWeight: FontWeight.w800,
                                     ),
@@ -563,19 +623,23 @@ class _DashboardPageState extends State<DashboardPage> {
                     const SizedBox(height: 8),
                     Padding(
                       padding: const EdgeInsets.only(right: 62),
-                      child: const Text(
-                        'Ceritakan apa yang\nada di pikiranmu.',
+                      child: Text(
+                        _settings.tr(
+                          'Ceritakan apa yang\nada di pikiranmu.',
+                          'Share what is\non your mind.',
+                        ),
                         maxLines: 3,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                          color: _grey,
+                          color: _greyColor,
                           fontSize: 10,
                           height: 1.35,
                         ),
                       ),
                     ),
                     const SizedBox(height: 10),
-                    _actionLink('Mulai Chat', fontSize: 12),
+                    _actionLink(_settings.tr('Mulai Chat', 'Start Chat'),
+                        fontSize: 12),
                   ],
                 ),
               ),
@@ -590,13 +654,15 @@ class _DashboardPageState extends State<DashboardPage> {
     required Widget child,
     EdgeInsetsGeometry padding = EdgeInsets.zero,
   }) {
+    final isDark = _isDark;
     return Container(
       width: double.infinity,
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(24),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF4A90D9).withValues(alpha: 0.14),
+            color: (isDark ? Colors.black : const Color(0xFF4A90D9))
+                .withValues(alpha: isDark ? 0.32 : 0.14),
             blurRadius: 18,
             offset: const Offset(0, 6),
           ),
@@ -606,13 +672,13 @@ class _DashboardPageState extends State<DashboardPage> {
         borderRadius: BorderRadius.circular(24),
         child: Stack(
           children: [
-            const Positioned.fill(
+            Positioned.fill(
               child: DecoratedBox(
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
-                    colors: [Colors.white, Color(0xFFEAF4FF)],
+                    colors: CurhatinColors.cardGradient(isDark),
                   ),
                 ),
               ),
@@ -626,7 +692,10 @@ class _DashboardPageState extends State<DashboardPage> {
                   height: 72,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: const Color(0xFFD6E9FF).withValues(alpha: 0.45),
+                    color: (isDark
+                            ? const Color(0xFF284370)
+                            : const Color(0xFFD6E9FF))
+                        .withValues(alpha: 0.45),
                   ),
                 ),
               ),
@@ -640,7 +709,8 @@ class _DashboardPageState extends State<DashboardPage> {
                   height: 82,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: Colors.white.withValues(alpha: 0.65),
+                    color: (isDark ? const Color(0xFF21385F) : Colors.white)
+                        .withValues(alpha: isDark ? 0.45 : 0.65),
                   ),
                 ),
               ),
@@ -654,7 +724,10 @@ class _DashboardPageState extends State<DashboardPage> {
                   height: 76,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: const Color(0xFFD6E9FF).withValues(alpha: 0.55),
+                    color: (isDark
+                            ? const Color(0xFF284370)
+                            : const Color(0xFFD6E9FF))
+                        .withValues(alpha: 0.55),
                   ),
                 ),
               ),
@@ -680,23 +753,30 @@ class _DashboardPageState extends State<DashboardPage> {
               children: [
                 _iconBadge(Icons.forum_outlined, 40),
                 const SizedBox(width: 10),
-                const Expanded(
+                Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Ruang Diskusi',
-                          style: TextStyle(
-                              color: _navy,
-                              fontSize: 14,
-                              fontWeight: FontWeight.w800)),
-                      SizedBox(height: 2),
-                      Text('Berbagi cerita, pengalaman dan dukungan dengan sesama.',
-                          style: TextStyle(
-                              color: _grey, fontSize: 11, height: 1.35)),
+                      Text(
+                        _settings.tr('Ruang Diskusi', 'Discussion Room'),
+                        style: TextStyle(
+                            color: _navyColor,
+                            fontSize: 14,
+                            fontWeight: FontWeight.w800),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        _settings.tr(
+                          'Berbagi cerita, pengalaman dan dukungan dengan sesama.',
+                          'Share stories, experiences, and support with others.',
+                        ),
+                        style: TextStyle(
+                            color: _greyColor, fontSize: 11, height: 1.35),
+                      ),
                     ],
                   ),
                 ),
-                const Icon(Icons.chevron_right_rounded, color: _blue),
+                Icon(Icons.chevron_right_rounded, color: _accentColor),
               ],
             ),
           ),
@@ -706,7 +786,7 @@ class _DashboardPageState extends State<DashboardPage> {
             child: ElevatedButton.icon(
               onPressed: () => _open(const CreateDiscussionPage()),
               icon: const Icon(Icons.add_rounded, size: 16),
-              label: const Text('Buat Postingan'),
+              label: Text(_settings.tr('Buat Postingan', 'Create Post')),
               style: ElevatedButton.styleFrom(
                 backgroundColor: _blue,
                 foregroundColor: Colors.white,
@@ -729,15 +809,17 @@ class _DashboardPageState extends State<DashboardPage> {
     required Widget child,
     EdgeInsets padding = const EdgeInsets.all(14),
   }) {
+    final isDark = _isDark;
     return Container(
       width: double.infinity,
       padding: padding,
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: CurhatinColors.surface(isDark),
         borderRadius: BorderRadius.circular(22),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF4A90D9).withValues(alpha: 0.10),
+            color: (isDark ? Colors.black : const Color(0xFF4A90D9))
+                .withValues(alpha: isDark ? 0.30 : 0.10),
             blurRadius: 16,
             offset: const Offset(0, 5),
           ),
@@ -748,14 +830,15 @@ class _DashboardPageState extends State<DashboardPage> {
   }
 
   Widget _iconBadge(IconData icon, double size) {
+    final isDark = _isDark;
     return Container(
       width: size,
       height: size,
       decoration: BoxDecoration(
-        color: const Color(0xFFE3EEFF),
+        color: CurhatinColors.badgeBg(isDark),
         borderRadius: BorderRadius.circular(size * 0.32),
       ),
-      child: Icon(icon, color: _blue, size: size * 0.52),
+      child: Icon(icon, color: _accentColor, size: size * 0.52),
     );
   }
 
@@ -766,12 +849,12 @@ class _DashboardPageState extends State<DashboardPage> {
         Text(
           label,
           style: TextStyle(
-            color: _blue,
+            color: _accentColor,
             fontSize: fontSize,
             fontWeight: FontWeight.w700,
           ),
         ),
-        const Icon(Icons.chevron_right_rounded, color: _blue, size: 16),
+        Icon(Icons.chevron_right_rounded, color: _accentColor, size: 16),
       ],
     );
   }

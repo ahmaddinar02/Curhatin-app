@@ -1,13 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../auth/login_page_screens.dart';
+import '../core/app_settings.dart';
 import '../features/assessment/assessment_intro_page.dart';
 import '../features/journal/journal_page_screens.dart';
 import '../features/mood/pages/mood_tracker_page.dart';
+import '../services/api_service.dart';
 import '../widgets/curhatin_bottom_nav.dart';
 
 /// Halaman Profil pengguna dengan background langit, avatar inisial,
-/// panel sheet putih melengkung, daftar riwayat akun, serta menu pengaturan.
+/// panel sheet melengkung, daftar riwayat akun, serta menu pengaturan.
 class ProfilePage extends StatefulWidget {
   const ProfilePage({super.key});
 
@@ -21,25 +24,36 @@ class _ProfilePageState extends State<ProfilePage> {
   static const Color _blue = Color(0xFF2B6FDE);
   static const Color _heroTop = Color(0xFFB8D9FF);
   static const Color _heroBottom = Color(0xFFE8F3FF);
-  static const Color _textPrimary = Color(0xFF0F172A);
-  static const Color _textMuted = Color(0xFF64748B);
+
+  final AppSettings _settings = AppSettings.instance;
 
   String _fullName = 'Naufal Ahmad Dinar';
   String _email = 'dinar@example.com';
   String _phone = '+62 812-3456-7890';
 
-  bool _dailyMoodNotif = true;
-  bool _relaxTipsNotif = true;
-  bool _communityNotif = false;
-
   bool _dailyReminderEnabled = true;
   String _reminderTime = '20:00';
 
-  String _appearanceMode = 'Terang';
-  String _language = 'Bahasa Indonesia';
-
   bool _defaultAnonymous = false;
   bool _appLockEnabled = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _settings.addListener(_onSettingsChanged);
+  }
+
+  @override
+  void dispose() {
+    _settings.removeListener(_onSettingsChanged);
+    super.dispose();
+  }
+
+  void _onSettingsChanged() {
+    if (mounted) setState(() {});
+  }
+
+  bool get _isDark => _settings.isDark;
 
   String get _initialLetter {
     final trimmed = _fullName.trim();
@@ -73,10 +87,11 @@ class _ProfilePageState extends State<ProfilePage> {
   Future<T?> _showStyledSheet<T>({
     required WidgetBuilder builder,
   }) {
+    final isDark = _isDark;
     return showModalBottomSheet<T>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: Colors.white,
+      backgroundColor: CurhatinColors.surface(isDark),
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
@@ -90,6 +105,11 @@ class _ProfilePageState extends State<ProfilePage> {
         initialName: _fullName,
         initialEmail: _email,
         initialPhone: _phone,
+        isDark: _isDark,
+        titleText: 'Personal Information',
+        nameLabel: _settings.tr('Nama Lengkap', 'Full Name'),
+        phoneLabel: _settings.tr('Nomor Telepon', 'Phone Number'),
+        saveLabel: _settings.tr('Simpan Perubahan', 'Save Changes'),
         onSave: (name, email, phone) {
           setState(() {
             if (name.isNotEmpty) _fullName = name;
@@ -97,18 +117,32 @@ class _ProfilePageState extends State<ProfilePage> {
             if (phone.isNotEmpty) _phone = phone;
           });
           Navigator.of(sheetContext).pop();
-          _showSnackFeedback('Profil berhasil diperbarui');
+          _showSnackFeedback(
+            _settings.tr(
+              'Profil berhasil diperbarui',
+              'Profile updated successfully',
+            ),
+          );
         },
       ),
     );
   }
 
   void _showAssessmentHistorySheet() {
-    const items = [
-      ('DASS-21 Evaluasi Mingguan', '18 Okt 2026', 'Stres Ringan • Stabil'),
-      ('DASS-21 Evaluasi Awal', '04 Okt 2026', 'Cemas Ringan • Terkendali'),
+    final items = [
+      (
+        _settings.tr('DASS-21 Evaluasi Mingguan', 'DASS-21 Weekly Evaluation'),
+        _settings.tr('18 Okt 2026', 'Oct 18, 2026'),
+        _settings.tr('Stres Ringan • Stabil', 'Mild Stress • Stable'),
+      ),
+      (
+        _settings.tr('DASS-21 Evaluasi Awal', 'DASS-21 Initial Evaluation'),
+        _settings.tr('04 Okt 2026', 'Oct 04, 2026'),
+        _settings.tr('Cemas Ringan • Terkendali', 'Mild Anxiety • Controlled'),
+      ),
     ];
 
+    final isDark = _isDark;
     _showStyledSheet<void>(
       builder: (sheetContext) {
         return SafeArea(
@@ -119,14 +153,14 @@ class _ProfilePageState extends State<ProfilePage> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const _SheetHandle(),
-                const Text(
+                _SheetHandle(isDark: isDark),
+                Text(
                   'Assessment History',
                   style: TextStyle(
                     fontFamily: 'Poppins',
                     fontSize: 16,
                     fontWeight: FontWeight.w700,
-                    color: _navy,
+                    color: CurhatinColors.heading(isDark),
                   ),
                 ),
                 const SizedBox(height: 12),
@@ -135,15 +169,15 @@ class _ProfilePageState extends State<ProfilePage> {
                     margin: const EdgeInsets.only(bottom: 10),
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFF4F8FF),
+                      color: CurhatinColors.surfaceElevated(isDark),
                       borderRadius: BorderRadius.circular(14),
-                      border: Border.all(color: const Color(0xFFE2ECF9)),
+                      border: Border.all(color: CurhatinColors.divider(isDark)),
                     ),
                     child: Row(
                       children: [
-                        const Icon(
+                        Icon(
                           Icons.assignment_turned_in_outlined,
-                          color: _blue,
+                          color: CurhatinColors.accentBlue(isDark),
                           size: 22,
                         ),
                         const SizedBox(width: 12),
@@ -153,19 +187,19 @@ class _ProfilePageState extends State<ProfilePage> {
                             children: [
                               Text(
                                 entry.$1,
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontFamily: 'Poppins',
                                   fontSize: 13,
                                   fontWeight: FontWeight.w600,
-                                  color: _textPrimary,
+                                  color: CurhatinColors.textPrimary(isDark),
                                 ),
                               ),
                               Text(
                                 '${entry.$2} • ${entry.$3}',
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontFamily: 'Poppins',
                                   fontSize: 11,
-                                  color: _textMuted,
+                                  color: CurhatinColors.textMuted(isDark),
                                 ),
                               ),
                             ],
@@ -182,7 +216,7 @@ class _ProfilePageState extends State<ProfilePage> {
                     _openPage(const AssessmentIntroPage());
                   },
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: _navy,
+                    backgroundColor: isDark ? _blue : _navy,
                     foregroundColor: Colors.white,
                     elevation: 0,
                     padding: const EdgeInsets.symmetric(vertical: 13),
@@ -190,9 +224,9 @@ class _ProfilePageState extends State<ProfilePage> {
                       borderRadius: BorderRadius.circular(14),
                     ),
                   ),
-                  child: const Text(
-                    'Mulai Asesmen Baru',
-                    style: TextStyle(
+                  child: Text(
+                    _settings.tr('Mulai Asesmen Baru', 'Start New Assessment'),
+                    style: const TextStyle(
                       fontFamily: 'Poppins',
                       fontSize: 13.5,
                       fontWeight: FontWeight.w700,
@@ -207,81 +241,9 @@ class _ProfilePageState extends State<ProfilePage> {
     );
   }
 
-  void _showNotificationsSheet() {
-    _showStyledSheet<void>(
-      builder: (sheetContext) {
-        return StatefulBuilder(
-          builder: (_, setModalState) {
-            return SafeArea(
-              top: false,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(20, 14, 20, 20),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const _SheetHandle(),
-                    const Text(
-                      'Notifications',
-                      style: TextStyle(
-                        fontFamily: 'Poppins',
-                        fontSize: 16,
-                        fontWeight: FontWeight.w700,
-                        color: _navy,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    SwitchListTile(
-                      contentPadding: EdgeInsets.zero,
-                      activeThumbColor: _blue,
-                      title: const Text(
-                        'Pengingat Mood Harian',
-                        style: TextStyle(fontFamily: 'Poppins', fontSize: 13.5),
-                      ),
-                      value: _dailyMoodNotif,
-                      onChanged: (val) {
-                        setModalState(() => _dailyMoodNotif = val);
-                        setState(() => _dailyMoodNotif = val);
-                      },
-                    ),
-                    SwitchListTile(
-                      contentPadding: EdgeInsets.zero,
-                      activeThumbColor: _blue,
-                      title: const Text(
-                        'Tips & Konten Relaksasi',
-                        style: TextStyle(fontFamily: 'Poppins', fontSize: 13.5),
-                      ),
-                      value: _relaxTipsNotif,
-                      onChanged: (val) {
-                        setModalState(() => _relaxTipsNotif = val);
-                        setState(() => _relaxTipsNotif = val);
-                      },
-                    ),
-                    SwitchListTile(
-                      contentPadding: EdgeInsets.zero,
-                      activeThumbColor: _blue,
-                      title: const Text(
-                        'Aktivitas Ruang Diskusi',
-                        style: TextStyle(fontFamily: 'Poppins', fontSize: 13.5),
-                      ),
-                      value: _communityNotif,
-                      onChanged: (val) {
-                        setModalState(() => _communityNotif = val);
-                        setState(() => _communityNotif = val);
-                      },
-                    ),
-                  ],
-                ),
-              ),
-            );
-          },
-        );
-      },
-    );
-  }
-
   void _showReminderSheet() {
     const times = ['08:00', '12:00', '20:00'];
+    final isDark = _isDark;
 
     _showStyledSheet<void>(
       builder: (sheetContext) {
@@ -295,23 +257,30 @@ class _ProfilePageState extends State<ProfilePage> {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const _SheetHandle(),
-                    const Text(
+                    _SheetHandle(isDark: isDark),
+                    Text(
                       'Reminder Settings',
                       style: TextStyle(
                         fontFamily: 'Poppins',
                         fontSize: 16,
                         fontWeight: FontWeight.w700,
-                        color: _navy,
+                        color: CurhatinColors.heading(isDark),
                       ),
                     ),
                     const SizedBox(height: 8),
                     SwitchListTile(
                       contentPadding: EdgeInsets.zero,
-                      activeThumbColor: _blue,
-                      title: const Text(
-                        'Aktifkan Pengingat Harian',
-                        style: TextStyle(fontFamily: 'Poppins', fontSize: 13.5),
+                      activeThumbColor: CurhatinColors.accentBlue(isDark),
+                      title: Text(
+                        _settings.tr(
+                          'Aktifkan Pengingat Harian',
+                          'Enable Daily Reminder',
+                        ),
+                        style: TextStyle(
+                          fontFamily: 'Poppins',
+                          fontSize: 13.5,
+                          color: CurhatinColors.textPrimary(isDark),
+                        ),
                       ),
                       value: _dailyReminderEnabled,
                       onChanged: (val) {
@@ -320,13 +289,16 @@ class _ProfilePageState extends State<ProfilePage> {
                       },
                     ),
                     const SizedBox(height: 8),
-                    const Text(
-                      'Pilih Waktu Pengingat',
+                    Text(
+                      _settings.tr(
+                        'Pilih Waktu Pengingat',
+                        'Select Reminder Time',
+                      ),
                       style: TextStyle(
                         fontFamily: 'Poppins',
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
-                        color: _textMuted,
+                        color: CurhatinColors.textMuted(isDark),
                       ),
                     ),
                     const SizedBox(height: 10),
@@ -338,12 +310,16 @@ class _ProfilePageState extends State<ProfilePage> {
                           child: ChoiceChip(
                             label: Text(time),
                             selected: selected,
-                            selectedColor: const Color(0xFFD9EEFF),
+                            backgroundColor:
+                                CurhatinColors.surfaceElevated(isDark),
+                            selectedColor: CurhatinColors.navActiveBg(isDark),
                             labelStyle: TextStyle(
                               fontFamily: 'Poppins',
                               fontSize: 12.5,
                               fontWeight: FontWeight.w600,
-                              color: selected ? _navy : _textMuted,
+                              color: selected
+                                  ? CurhatinColors.heading(isDark)
+                                  : CurhatinColors.textMuted(isDark),
                             ),
                             onSelected: (_) {
                               setModalState(() => _reminderTime = time);
@@ -363,12 +339,10 @@ class _ProfilePageState extends State<ProfilePage> {
     );
   }
 
-  void _showSelectionSheet({
-    required String title,
-    required List<String> options,
-    required String currentValue,
-    required ValueChanged<String> onSelected,
-  }) {
+  void _showAppearanceSheet() {
+    final isDark = _isDark;
+    const modes = AppAppearanceMode.values;
+
     _showStyledSheet<void>(
       builder: (sheetContext) {
         return SafeArea(
@@ -379,14 +353,87 @@ class _ProfilePageState extends State<ProfilePage> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const _SheetHandle(),
+                _SheetHandle(isDark: isDark),
                 Text(
-                  title,
-                  style: const TextStyle(
+                  'Appearance',
+                  style: TextStyle(
                     fontFamily: 'Poppins',
                     fontSize: 16,
                     fontWeight: FontWeight.w700,
-                    color: _navy,
+                    color: CurhatinColors.heading(isDark),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                ...modes.map((mode) {
+                  final selected = mode == _settings.appearanceMode;
+                  return ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(
+                      _settings.appearanceOptionLabel(mode),
+                      style: TextStyle(
+                        fontFamily: 'Poppins',
+                        fontSize: 14,
+                        fontWeight:
+                            selected ? FontWeight.w700 : FontWeight.w500,
+                        color: selected
+                            ? CurhatinColors.heading(isDark)
+                            : CurhatinColors.textPrimary(isDark),
+                      ),
+                    ),
+                    subtitle: Text(
+                      _settings.appearanceOptionSubtitle(mode),
+                      style: TextStyle(
+                        fontFamily: 'Poppins',
+                        fontSize: 11.5,
+                        color: CurhatinColors.textMuted(isDark),
+                      ),
+                    ),
+                    trailing: selected
+                        ? Icon(
+                            Icons.check_rounded,
+                            color: CurhatinColors.accentBlue(isDark),
+                          )
+                        : null,
+                    onTap: () {
+                      _settings.setAppearanceMode(mode);
+                      Navigator.of(sheetContext).pop();
+                    },
+                  );
+                }),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  void _showSelectionSheet({
+    required String title,
+    required List<String> options,
+    required String currentValue,
+    required ValueChanged<String> onSelected,
+  }) {
+    final isDark = _isDark;
+
+    _showStyledSheet<void>(
+      builder: (sheetContext) {
+        return SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 14, 20, 16),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _SheetHandle(isDark: isDark),
+                Text(
+                  title,
+                  style: TextStyle(
+                    fontFamily: 'Poppins',
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                    color: CurhatinColors.heading(isDark),
                   ),
                 ),
                 const SizedBox(height: 8),
@@ -401,11 +448,16 @@ class _ProfilePageState extends State<ProfilePage> {
                         fontSize: 14,
                         fontWeight:
                             selected ? FontWeight.w700 : FontWeight.w500,
-                        color: selected ? _navy : _textPrimary,
+                        color: selected
+                            ? CurhatinColors.heading(isDark)
+                            : CurhatinColors.textPrimary(isDark),
                       ),
                     ),
                     trailing: selected
-                        ? const Icon(Icons.check_rounded, color: _blue)
+                        ? Icon(
+                            Icons.check_rounded,
+                            color: CurhatinColors.accentBlue(isDark),
+                          )
                         : null,
                     onTap: () {
                       onSelected(option);
@@ -421,18 +473,113 @@ class _ProfilePageState extends State<ProfilePage> {
     );
   }
 
-  void _showChangePasswordSheet() {
+  void _showLogoutSheet() {
+    final isDark = _isDark;
+
     _showStyledSheet<void>(
-      builder: (sheetContext) => _ChangePasswordSheet(
-        onSuccess: () {
-          Navigator.of(sheetContext).pop();
-          _showSnackFeedback('Kata sandi berhasil diperbarui');
-        },
-      ),
+      builder: (sheetContext) {
+        return SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 14, 20, 22),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _SheetHandle(isDark: isDark),
+                Text(
+                  'Logout',
+                  style: TextStyle(
+                    fontFamily: 'Poppins',
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                    color: CurhatinColors.heading(isDark),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  _settings.tr(
+                    'Apakah Anda yakin ingin keluar dari akun ini?',
+                    'Are you sure you want to log out of this account?',
+                  ),
+                  style: TextStyle(
+                    fontFamily: 'Poppins',
+                    fontSize: 13,
+                    color: CurhatinColors.textMuted(isDark),
+                    height: 1.5,
+                  ),
+                ),
+                const SizedBox(height: 18),
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton(
+                        onPressed: () => Navigator.of(sheetContext).pop(),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: CurhatinColors.heading(isDark),
+                          side: BorderSide(color: CurhatinColors.divider(isDark)),
+                          padding: const EdgeInsets.symmetric(vertical: 12),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                        ),
+                        child: Text(
+                          _settings.tr('Batal', 'Cancel'),
+                          style: const TextStyle(
+                            fontFamily: 'Poppins',
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: ElevatedButton(
+                        key: const Key('logout_confirm_button'),
+                        onPressed: () async {
+                          Navigator.of(sheetContext).pop();
+                          await ApiService.logout();
+                          if (!mounted) return;
+                          Navigator.of(context).pushAndRemoveUntil(
+                            MaterialPageRoute(
+                              builder: (_) => const LoginPage(),
+                            ),
+                            (route) => false,
+                          );
+                        },
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(0xFFDC2626),
+                          foregroundColor: Colors.white,
+                          elevation: 0,
+                          padding: const EdgeInsets.symmetric(vertical: 12),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                        ),
+                        child: const Text(
+                          'Logout',
+                          style: TextStyle(
+                            fontFamily: 'Poppins',
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 
   void _showPrivacySheet() {
+    final isDark = _isDark;
+
     _showStyledSheet<void>(
       builder: (sheetContext) {
         return StatefulBuilder(
@@ -445,23 +592,30 @@ class _ProfilePageState extends State<ProfilePage> {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const _SheetHandle(),
-                    const Text(
+                    _SheetHandle(isDark: isDark),
+                    Text(
                       'Privacy & Security',
                       style: TextStyle(
                         fontFamily: 'Poppins',
                         fontSize: 16,
                         fontWeight: FontWeight.w700,
-                        color: _navy,
+                        color: CurhatinColors.heading(isDark),
                       ),
                     ),
                     const SizedBox(height: 8),
                     SwitchListTile(
                       contentPadding: EdgeInsets.zero,
-                      activeThumbColor: _blue,
-                      title: const Text(
-                        'Posting Anonim Secara Default',
-                        style: TextStyle(fontFamily: 'Poppins', fontSize: 13.5),
+                      activeThumbColor: CurhatinColors.accentBlue(isDark),
+                      title: Text(
+                        _settings.tr(
+                          'Posting Anonim Secara Default',
+                          'Post Anonymously by Default',
+                        ),
+                        style: TextStyle(
+                          fontFamily: 'Poppins',
+                          fontSize: 13.5,
+                          color: CurhatinColors.textPrimary(isDark),
+                        ),
                       ),
                       value: _defaultAnonymous,
                       onChanged: (val) {
@@ -471,10 +625,17 @@ class _ProfilePageState extends State<ProfilePage> {
                     ),
                     SwitchListTile(
                       contentPadding: EdgeInsets.zero,
-                      activeThumbColor: _blue,
-                      title: const Text(
-                        'Kunci Jurnal dengan PIN Aplikasi',
-                        style: TextStyle(fontFamily: 'Poppins', fontSize: 13.5),
+                      activeThumbColor: CurhatinColors.accentBlue(isDark),
+                      title: Text(
+                        _settings.tr(
+                          'Kunci Jurnal dengan PIN Aplikasi',
+                          'Lock Journal with App PIN',
+                        ),
+                        style: TextStyle(
+                          fontFamily: 'Poppins',
+                          fontSize: 13.5,
+                          color: CurhatinColors.textPrimary(isDark),
+                        ),
                       ),
                       value: _appLockEnabled,
                       onChanged: (val) {
@@ -496,6 +657,8 @@ class _ProfilePageState extends State<ProfilePage> {
     required String title,
     required String body,
   }) {
+    final isDark = _isDark;
+
     _showStyledSheet<void>(
       builder: (sheetContext) {
         return SafeArea(
@@ -506,23 +669,23 @@ class _ProfilePageState extends State<ProfilePage> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const _SheetHandle(),
+                _SheetHandle(isDark: isDark),
                 Text(
                   title,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontFamily: 'Poppins',
                     fontSize: 16,
                     fontWeight: FontWeight.w700,
-                    color: _navy,
+                    color: CurhatinColors.heading(isDark),
                   ),
                 ),
                 const SizedBox(height: 10),
                 Text(
                   body,
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontFamily: 'Poppins',
                     fontSize: 13,
-                    color: Color(0xFF475569),
+                    color: CurhatinColors.textMuted(isDark),
                     height: 1.6,
                   ),
                 ),
@@ -530,7 +693,7 @@ class _ProfilePageState extends State<ProfilePage> {
                 ElevatedButton(
                   onPressed: () => Navigator.of(sheetContext).pop(),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: _navy,
+                    backgroundColor: isDark ? _blue : _navy,
                     foregroundColor: Colors.white,
                     elevation: 0,
                     padding: const EdgeInsets.symmetric(vertical: 12),
@@ -538,9 +701,9 @@ class _ProfilePageState extends State<ProfilePage> {
                       borderRadius: BorderRadius.circular(14),
                     ),
                   ),
-                  child: const Text(
-                    'Tutup',
-                    style: TextStyle(
+                  child: Text(
+                    _settings.tr('Tutup', 'Close'),
+                    style: const TextStyle(
                       fontFamily: 'Poppins',
                       fontSize: 13.5,
                       fontWeight: FontWeight.w700,
@@ -557,10 +720,15 @@ class _ProfilePageState extends State<ProfilePage> {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = _isDark;
+    final appearanceTrailing =
+        _settings.appearanceShortLabel(_settings.appearanceMode);
+    final languageTrailing = _settings.languageLabel(_settings.language);
+
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle.dark,
+      value: isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
       child: Scaffold(
-        backgroundColor: _heroTop,
+        backgroundColor: isDark ? CurhatinColors.scaffoldBg(true) : _heroTop,
         extendBody: true,
         body: Stack(
           children: [
@@ -579,26 +747,29 @@ class _ProfilePageState extends State<ProfilePage> {
                 ),
               ),
             ),
+            CurhatinColors.darkSkyOverlay(isDark),
             SafeArea(
               bottom: false,
               child: CustomScrollView(
                 slivers: [
-                  SliverToBoxAdapter(child: _buildTopBar(context)),
-                  SliverToBoxAdapter(child: _buildProfileHeader()),
+                  SliverToBoxAdapter(child: _buildTopBar(context, isDark)),
+                  SliverToBoxAdapter(child: _buildProfileHeader(isDark)),
                   SliverFillRemaining(
                     hasScrollBody: false,
                     child: Container(
                       width: double.infinity,
-                      decoration: const BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.vertical(
+                      decoration: BoxDecoration(
+                        color: CurhatinColors.surface(isDark),
+                        borderRadius: const BorderRadius.vertical(
                           top: Radius.circular(32),
                         ),
                         boxShadow: [
                           BoxShadow(
-                            color: Color(0x140B256B),
+                            color: isDark
+                                ? const Color(0x40000000)
+                                : const Color(0x140B256B),
                             blurRadius: 18,
-                            offset: Offset(0, -4),
+                            offset: const Offset(0, -4),
                           ),
                         ],
                       ),
@@ -609,39 +780,43 @@ class _ProfilePageState extends State<ProfilePage> {
                           _ProfileMenuItem(
                             icon: Icons.person_outline_rounded,
                             label: 'Personal Information',
+                            isDark: isDark,
                             onTap: _showEditProfileSheet,
                           ),
                           _ProfileMenuItem(
                             icon: Icons.assignment_outlined,
                             label: 'Assessment History',
+                            isDark: isDark,
                             onTap: _showAssessmentHistorySheet,
                           ),
                           _ProfileMenuItem(
                             icon: Icons.favorite_border_rounded,
                             label: 'Mood History',
+                            isDark: isDark,
                             onTap: () => _openPage(const MoodTrackerPage()),
                           ),
                           _ProfileMenuItem(
                             icon: Icons.menu_book_outlined,
                             label: 'My Journals',
+                            isDark: isDark,
                             onTap: () => _openPage(const JournalPage()),
                           ),
-                          const Divider(
+                          Divider(
                             height: 28,
                             thickness: 1,
-                            color: Color(0xFFE6ECF5),
+                            color: CurhatinColors.divider(isDark),
                           ),
                           Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             crossAxisAlignment: CrossAxisAlignment.center,
                             children: [
-                              const Text(
+                              Text(
                                 'Settings Page',
                                 style: TextStyle(
                                   fontFamily: 'Poppins',
                                   fontSize: 15.5,
                                   fontWeight: FontWeight.w700,
-                                  color: _navy,
+                                  color: CurhatinColors.heading(isDark),
                                 ),
                               ),
                               Container(
@@ -650,16 +825,18 @@ class _ProfilePageState extends State<ProfilePage> {
                                   vertical: 4,
                                 ),
                                 decoration: BoxDecoration(
-                                  color: const Color(0xFFD9EEFF),
+                                  color: CurhatinColors.badgeBg(isDark),
                                   borderRadius: BorderRadius.circular(14),
                                 ),
-                                child: const Text(
+                                child: Text(
                                   'Configuration',
                                   style: TextStyle(
                                     fontFamily: 'Poppins',
                                     fontSize: 11,
                                     fontWeight: FontWeight.w600,
-                                    color: Color(0xFF1D6FD8),
+                                    color: isDark
+                                        ? const Color(0xFF93C5FD)
+                                        : const Color(0xFF1D6FD8),
                                   ),
                                 ),
                               ),
@@ -667,69 +844,82 @@ class _ProfilePageState extends State<ProfilePage> {
                           ),
                           const SizedBox(height: 8),
                           _ProfileMenuItem(
-                            icon: Icons.notifications_none_rounded,
-                            label: 'Notifications',
-                            onTap: _showNotificationsSheet,
-                          ),
-                          _ProfileMenuItem(
                             icon: Icons.access_time_rounded,
                             label: 'Reminder Settings',
                             trailingText: _dailyReminderEnabled
                                 ? _reminderTime
-                                : 'Nonaktif',
+                                : _settings.tr('Nonaktif', 'Off'),
+                            isDark: isDark,
                             onTap: _showReminderSheet,
                           ),
                           _ProfileMenuItem(
+                            key: const Key('profile_appearance_item'),
                             icon: Icons.dark_mode_outlined,
                             label: 'Appearance',
-                            trailingText: _appearanceMode,
-                            onTap: () => _showSelectionSheet(
-                              title: 'Appearance',
-                              options: const ['Terang', 'Gelap', 'Sistem'],
-                              currentValue: _appearanceMode,
-                              onSelected: (val) =>
-                                  setState(() => _appearanceMode = val),
-                            ),
+                            trailingText: appearanceTrailing,
+                            isDark: isDark,
+                            onTap: _showAppearanceSheet,
                           ),
                           _ProfileMenuItem(
+                            key: const Key('profile_language_item'),
                             icon: Icons.language_rounded,
                             label: 'Language',
-                            trailingText: _language,
+                            trailingText: languageTrailing,
+                            isDark: isDark,
                             onTap: () => _showSelectionSheet(
                               title: 'Language',
                               options: const ['Bahasa Indonesia', 'English'],
-                              currentValue: _language,
-                              onSelected: (val) =>
-                                  setState(() => _language = val),
+                              currentValue: languageTrailing,
+                              onSelected: (val) => _settings.setLanguage(
+                                val == 'English'
+                                    ? AppLanguage.en
+                                    : AppLanguage.id,
+                              ),
                             ),
-                          ),
-                          _ProfileMenuItem(
-                            icon: Icons.lock_outline_rounded,
-                            label: 'Change Password',
-                            onTap: _showChangePasswordSheet,
                           ),
                           _ProfileMenuItem(
                             icon: Icons.verified_user_outlined,
                             label: 'Privacy & Security',
+                            isDark: isDark,
                             onTap: _showPrivacySheet,
                           ),
                           _ProfileMenuItem(
                             icon: Icons.description_outlined,
                             label: 'Terms & Conditions',
+                            isDark: isDark,
                             onTap: () => _showInfoSheet(
                               title: 'Terms & Conditions',
-                              body:
-                                  'Curhatin menyediakan ruang aman untuk mencatat suasana hati, menulis jurnal pribadi, melakukan asesmen DASS-21, dan mengakses konten relaksasi. Aplikasi ini bukan pengganti diagnosis atau penanganan medis profesional.',
+                              body: _settings.tr(
+                                'Curhatin menyediakan ruang aman untuk mencatat suasana hati, menulis jurnal pribadi, melakukan asesmen DASS-21, dan mengakses konten relaksasi. Aplikasi ini bukan pengganti diagnosis atau penanganan medis profesional.',
+                                'Curhatin provides a safe space to track your mood, write personal journals, take DASS-21 assessments, and access relaxation content. This app is not a substitute for professional medical diagnosis or treatment.',
+                              ),
                             ),
                           ),
                           _ProfileMenuItem(
                             icon: Icons.info_outline_rounded,
                             label: 'About Curhatin',
+                            isDark: isDark,
                             onTap: () => _showInfoSheet(
                               title: 'About Curhatin',
-                              body:
-                                  'Curhatin v1.0.0\nAplikasi kesehatan mental dan ruang aman untuk bercerita, memantau mood harian, menulis jurnal, serta menjaga ketenangan diri setiap hari.',
+                              body: _settings.tr(
+                                'Curhatin v1.0.0\nAplikasi kesehatan mental dan ruang aman untuk bercerita, memantau mood harian, menulis jurnal, serta menjaga ketenangan diri setiap hari.',
+                                'Curhatin v1.0.0\nA mental health app and safe space to share stories, track daily moods, write journals, and maintain inner calm every day.',
+                              ),
                             ),
+                          ),
+                          Divider(
+                            height: 20,
+                            thickness: 1,
+                            color: CurhatinColors.divider(isDark),
+                          ),
+                          _ProfileMenuItem(
+                            key: const Key('profile_logout_button'),
+                            icon: Icons.logout_rounded,
+                            label: 'Logout',
+                            iconColor: const Color(0xFFDC2626),
+                            textColor: const Color(0xFFDC2626),
+                            isDark: isDark,
+                            onTap: _showLogoutSheet,
                           ),
                         ],
                       ),
@@ -752,7 +942,7 @@ class _ProfilePageState extends State<ProfilePage> {
     );
   }
 
-  Widget _buildTopBar(BuildContext context) {
+  Widget _buildTopBar(BuildContext context, bool isDark) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 10, 16, 4),
       child: Row(
@@ -763,31 +953,31 @@ class _ProfilePageState extends State<ProfilePage> {
               width: 40,
               height: 40,
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: CurhatinColors.circleBtnBg(isDark),
                 shape: BoxShape.circle,
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.08),
+                    color: Colors.black.withValues(alpha: isDark ? 0.35 : 0.08),
                     blurRadius: 8,
                     offset: const Offset(0, 2),
                   ),
                 ],
               ),
-              child: const Icon(
+              child: Icon(
                 Icons.arrow_back_ios_new_rounded,
-                color: _navy,
+                color: CurhatinColors.heading(isDark),
                 size: 18,
               ),
             ),
           ),
           const SizedBox(width: 14),
-          const Text(
+          Text(
             'Profile',
             style: TextStyle(
               fontFamily: 'Poppins',
               fontSize: 18,
               fontWeight: FontWeight.w800,
-              color: _navy,
+              color: CurhatinColors.heading(isDark),
             ),
           ),
         ],
@@ -795,7 +985,7 @@ class _ProfilePageState extends State<ProfilePage> {
     );
   }
 
-  Widget _buildProfileHeader() {
+  Widget _buildProfileHeader(bool isDark) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
       child: Column(
@@ -813,18 +1003,21 @@ class _ProfilePageState extends State<ProfilePage> {
                     width: 92,
                     height: 92,
                     decoration: BoxDecoration(
-                      color: Colors.white,
+                      color: isDark ? const Color(0xFF132038) : Colors.white,
                       shape: BoxShape.circle,
-                      border: Border.all(color: _avatarNavy, width: 3),
+                      border: Border.all(
+                        color: isDark ? const Color(0xFF60A5FA) : _avatarNavy,
+                        width: 3,
+                      ),
                     ),
                     child: Center(
                       child: Text(
                         _initialLetter,
-                        style: const TextStyle(
+                        style: TextStyle(
                           fontFamily: 'Poppins',
                           fontSize: 36,
                           fontWeight: FontWeight.w800,
-                          color: _avatarNavy,
+                          color: isDark ? Colors.white : _avatarNavy,
                         ),
                       ),
                     ),
@@ -836,7 +1029,7 @@ class _ProfilePageState extends State<ProfilePage> {
                       width: 28,
                       height: 28,
                       decoration: BoxDecoration(
-                        color: _avatarNavy,
+                        color: isDark ? _blue : _avatarNavy,
                         shape: BoxShape.circle,
                         border: Border.all(color: Colors.white, width: 2),
                       ),
@@ -855,22 +1048,24 @@ class _ProfilePageState extends State<ProfilePage> {
           Text(
             _fullName,
             textAlign: TextAlign.center,
-            style: const TextStyle(
+            style: TextStyle(
               fontFamily: 'Poppins',
               fontSize: 16,
               fontWeight: FontWeight.w800,
-              color: _navy,
+              color: CurhatinColors.heading(isDark),
             ),
           ),
           const SizedBox(height: 2),
           Text(
             _email,
             textAlign: TextAlign.center,
-            style: const TextStyle(
+            style: TextStyle(
               fontFamily: 'Poppins',
               fontSize: 12,
               fontWeight: FontWeight.w500,
-              color: Color(0xFF476496),
+              color: isDark
+                  ? const Color(0xFF93C5FD)
+                  : const Color(0xFF476496),
             ),
           ),
         ],
@@ -883,17 +1078,25 @@ class _ProfileMenuItem extends StatelessWidget {
   final IconData icon;
   final String label;
   final String? trailingText;
+  final Color? iconColor;
+  final Color? textColor;
+  final bool isDark;
   final VoidCallback onTap;
 
   const _ProfileMenuItem({
+    super.key,
     required this.icon,
     required this.label,
     this.trailingText,
+    this.iconColor,
+    this.textColor,
+    this.isDark = false,
     required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
+    final defaultMuted = CurhatinColors.textMuted(isDark);
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(12),
@@ -901,35 +1104,40 @@ class _ProfileMenuItem extends StatelessWidget {
         padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 4),
         child: Row(
           children: [
-            Icon(icon, size: 20, color: const Color(0xFF475569)),
+            Icon(
+              icon,
+              size: 20,
+              color: iconColor ??
+                  (isDark ? const Color(0xFF94A3B8) : const Color(0xFF475569)),
+            ),
             const SizedBox(width: 14),
             Expanded(
               child: Text(
                 label,
-                style: const TextStyle(
+                style: TextStyle(
                   fontFamily: 'Poppins',
                   fontSize: 13.5,
                   fontWeight: FontWeight.w500,
-                  color: Color(0xFF0F172A),
+                  color: textColor ?? CurhatinColors.textPrimary(isDark),
                 ),
               ),
             ),
             if (trailingText != null) ...[
               Text(
                 trailingText!,
-                style: const TextStyle(
+                style: TextStyle(
                   fontFamily: 'Poppins',
                   fontSize: 11.5,
                   fontWeight: FontWeight.w500,
-                  color: Color(0xFF64748B),
+                  color: defaultMuted,
                 ),
               ),
               const SizedBox(width: 6),
             ],
-            const Icon(
+            Icon(
               Icons.chevron_right_rounded,
               size: 20,
-              color: Color(0xFF64748B),
+              color: iconColor ?? defaultMuted,
             ),
           ],
         ),
@@ -939,7 +1147,9 @@ class _ProfileMenuItem extends StatelessWidget {
 }
 
 class _SheetHandle extends StatelessWidget {
-  const _SheetHandle();
+  final bool isDark;
+
+  const _SheetHandle({this.isDark = false});
 
   @override
   Widget build(BuildContext context) {
@@ -949,7 +1159,7 @@ class _SheetHandle extends StatelessWidget {
         height: 4,
         margin: const EdgeInsets.only(bottom: 14),
         decoration: BoxDecoration(
-          color: const Color(0xFFDCE2EC),
+          color: isDark ? const Color(0xFF334155) : const Color(0xFFDCE2EC),
           borderRadius: BorderRadius.circular(2),
         ),
       ),
@@ -961,12 +1171,22 @@ class _EditProfileSheet extends StatefulWidget {
   final String initialName;
   final String initialEmail;
   final String initialPhone;
+  final bool isDark;
+  final String titleText;
+  final String nameLabel;
+  final String phoneLabel;
+  final String saveLabel;
   final void Function(String name, String email, String phone) onSave;
 
   const _EditProfileSheet({
     required this.initialName,
     required this.initialEmail,
     required this.initialPhone,
+    required this.isDark,
+    required this.titleText,
+    required this.nameLabel,
+    required this.phoneLabel,
+    required this.saveLabel,
     required this.onSave,
   });
 
@@ -997,6 +1217,7 @@ class _EditProfileSheetState extends State<_EditProfileSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = widget.isDark;
     return Padding(
       padding: EdgeInsets.fromLTRB(
         20,
@@ -1011,22 +1232,23 @@ class _EditProfileSheetState extends State<_EditProfileSheet> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const _SheetHandle(),
-              const Text(
-                'Personal Information',
+              _SheetHandle(isDark: isDark),
+              Text(
+                widget.titleText,
                 style: TextStyle(
                   fontFamily: 'Poppins',
                   fontSize: 16,
                   fontWeight: FontWeight.w700,
-                  color: _ProfilePageState._navy,
+                  color: CurhatinColors.heading(isDark),
                 ),
               ),
               const SizedBox(height: 14),
               _SheetInputField(
                 key: const Key('edit_profile_name_field'),
                 controller: _nameController,
-                label: 'Nama Lengkap',
+                label: widget.nameLabel,
                 icon: Icons.person_outline_rounded,
+                isDark: isDark,
               ),
               const SizedBox(height: 12),
               _SheetInputField(
@@ -1035,14 +1257,16 @@ class _EditProfileSheetState extends State<_EditProfileSheet> {
                 label: 'Email',
                 icon: Icons.email_outlined,
                 keyboardType: TextInputType.emailAddress,
+                isDark: isDark,
               ),
               const SizedBox(height: 12),
               _SheetInputField(
                 key: const Key('edit_profile_phone_field'),
                 controller: _phoneController,
-                label: 'Nomor Telepon',
+                label: widget.phoneLabel,
                 icon: Icons.phone_outlined,
                 keyboardType: TextInputType.phone,
+                isDark: isDark,
               ),
               const SizedBox(height: 18),
               ElevatedButton(
@@ -1053,7 +1277,9 @@ class _EditProfileSheetState extends State<_EditProfileSheet> {
                   _phoneController.text.trim(),
                 ),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: _ProfilePageState._navy,
+                  backgroundColor: isDark
+                      ? _ProfilePageState._blue
+                      : _ProfilePageState._navy,
                   foregroundColor: Colors.white,
                   elevation: 0,
                   padding: const EdgeInsets.symmetric(vertical: 13),
@@ -1061,137 +1287,9 @@ class _EditProfileSheetState extends State<_EditProfileSheet> {
                     borderRadius: BorderRadius.circular(14),
                   ),
                 ),
-                child: const Text(
-                  'Simpan Perubahan',
-                  style: TextStyle(
-                    fontFamily: 'Poppins',
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _ChangePasswordSheet extends StatefulWidget {
-  final VoidCallback onSuccess;
-
-  const _ChangePasswordSheet({required this.onSuccess});
-
-  @override
-  State<_ChangePasswordSheet> createState() => _ChangePasswordSheetState();
-}
-
-class _ChangePasswordSheetState extends State<_ChangePasswordSheet> {
-  final TextEditingController _currentController = TextEditingController();
-  final TextEditingController _newController = TextEditingController();
-  final TextEditingController _confirmController = TextEditingController();
-  String? _errorText;
-
-  @override
-  void dispose() {
-    _currentController.dispose();
-    _newController.dispose();
-    _confirmController.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: EdgeInsets.fromLTRB(
-        20,
-        14,
-        20,
-        MediaQuery.of(context).viewInsets.bottom + 20,
-      ),
-      child: SafeArea(
-        top: false,
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const _SheetHandle(),
-              const Text(
-                'Change Password',
-                style: TextStyle(
-                  fontFamily: 'Poppins',
-                  fontSize: 16,
-                  fontWeight: FontWeight.w700,
-                  color: _ProfilePageState._navy,
-                ),
-              ),
-              const SizedBox(height: 14),
-              _SheetInputField(
-                controller: _currentController,
-                label: 'Kata Sandi Saat Ini',
-                icon: Icons.lock_outline_rounded,
-                obscureText: true,
-              ),
-              const SizedBox(height: 12),
-              _SheetInputField(
-                controller: _newController,
-                label: 'Kata Sandi Baru',
-                icon: Icons.lock_reset_rounded,
-                obscureText: true,
-              ),
-              const SizedBox(height: 12),
-              _SheetInputField(
-                controller: _confirmController,
-                label: 'Konfirmasi Kata Sandi Baru',
-                icon: Icons.check_circle_outline_rounded,
-                obscureText: true,
-              ),
-              if (_errorText != null) ...[
-                const SizedBox(height: 10),
-                Text(
-                  _errorText!,
+                child: Text(
+                  widget.saveLabel,
                   style: const TextStyle(
-                    fontFamily: 'Poppins',
-                    fontSize: 12,
-                    color: Color(0xFFDC2626),
-                  ),
-                ),
-              ],
-              const SizedBox(height: 16),
-              ElevatedButton(
-                onPressed: () {
-                  final current = _currentController.text;
-                  final next = _newController.text;
-                  final confirm = _confirmController.text;
-                  if (current.isEmpty || next.length < 6) {
-                    setState(() {
-                      _errorText =
-                          'Isi kata sandi lama dan sandi baru minimal 6 karakter.';
-                    });
-                    return;
-                  }
-                  if (next != confirm) {
-                    setState(() {
-                      _errorText = 'Konfirmasi kata sandi tidak cocok.';
-                    });
-                    return;
-                  }
-                  widget.onSuccess();
-                },
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: _ProfilePageState._navy,
-                  foregroundColor: Colors.white,
-                  elevation: 0,
-                  padding: const EdgeInsets.symmetric(vertical: 13),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                ),
-                child: const Text(
-                  'Simpan Kata Sandi',
-                  style: TextStyle(
                     fontFamily: 'Poppins',
                     fontSize: 13.5,
                     fontWeight: FontWeight.w700,
@@ -1211,7 +1309,7 @@ class _SheetInputField extends StatelessWidget {
   final String label;
   final IconData icon;
   final TextInputType? keyboardType;
-  final bool obscureText;
+  final bool isDark;
 
   const _SheetInputField({
     super.key,
@@ -1219,38 +1317,46 @@ class _SheetInputField extends StatelessWidget {
     required this.label,
     required this.icon,
     this.keyboardType,
-    this.obscureText = false,
+    this.isDark = false,
   });
 
   @override
   Widget build(BuildContext context) {
+    final borderColor = CurhatinColors.divider(isDark);
     return TextField(
       controller: controller,
       keyboardType: keyboardType,
-      obscureText: obscureText,
-      style: const TextStyle(fontFamily: 'Poppins', fontSize: 13.5),
+      style: TextStyle(
+        fontFamily: 'Poppins',
+        fontSize: 13.5,
+        color: CurhatinColors.textPrimary(isDark),
+      ),
       decoration: InputDecoration(
         labelText: label,
-        labelStyle: const TextStyle(
+        labelStyle: TextStyle(
           fontFamily: 'Poppins',
           fontSize: 12.5,
-          color: _ProfilePageState._textMuted,
+          color: CurhatinColors.textMuted(isDark),
         ),
-        prefixIcon: Icon(icon, color: _ProfilePageState._blue, size: 20),
+        prefixIcon: Icon(
+          icon,
+          color: CurhatinColors.accentBlue(isDark),
+          size: 20,
+        ),
         filled: true,
-        fillColor: const Color(0xFFF6F9FF),
+        fillColor: CurhatinColors.surfaceElevated(isDark),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: Color(0xFFDCE6F5)),
+          borderSide: BorderSide(color: borderColor),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: Color(0xFFDCE6F5)),
+          borderSide: BorderSide(color: borderColor),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(
-            color: _ProfilePageState._blue,
+          borderSide: BorderSide(
+            color: CurhatinColors.accentBlue(isDark),
             width: 1.5,
           ),
         ),

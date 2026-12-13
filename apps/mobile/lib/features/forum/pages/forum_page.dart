@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import '../../../core/app_settings.dart';
 import '../theme/forum_theme.dart';
 import '../models/discussion_model.dart';
 import '../models/comment_model.dart';
@@ -17,6 +18,7 @@ class ForumPage extends StatefulWidget {
 }
 
 class _ForumPageState extends State<ForumPage> {
+  final AppSettings _settings = AppSettings.instance;
   late List<DiscussionModel> _discussions;
   late Map<String, List<CommentModel>> _commentsCache;
 
@@ -25,7 +27,18 @@ class _ForumPageState extends State<ForumPage> {
     super.initState();
     _discussions = List<DiscussionModel>.from(DummyForumData.discussions);
     _commentsCache = {};
+    _settings.addListener(_onSettingsChanged);
     _fetchDiscussionsFromBackend();
+  }
+
+  @override
+  void dispose() {
+    _settings.removeListener(_onSettingsChanged);
+    super.dispose();
+  }
+
+  void _onSettingsChanged() {
+    if (mounted) setState(() {});
   }
 
   void _showRoleError([String? customMessage]) {
@@ -183,10 +196,14 @@ class _ForumPageState extends State<ForumPage> {
 
   @override
   Widget build(BuildContext context) {
+    final isDark = _settings.isDark;
+
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle.dark,
+      value: isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
       child: Scaffold(
-        backgroundColor: const Color(0xFFB8D9FF),
+        backgroundColor: isDark
+            ? CurhatinColors.scaffoldBg(true)
+            : const Color(0xFFB8D9FF),
         body: Stack(
           children: [
             Positioned.fill(
@@ -207,17 +224,18 @@ class _ForumPageState extends State<ForumPage> {
                 ),
               ),
             ),
+            CurhatinColors.darkSkyOverlay(isDark),
             SafeArea(
               bottom: false,
               child: Column(
                 children: [
-                  _buildTopBar(context),
+                  _buildTopBar(context, isDark),
                   Expanded(
                     child: RefreshIndicator(
                       onRefresh: _fetchDiscussionsFromBackend,
                       color: AppColors.primary,
                       child: _discussions.isEmpty
-                          ? _buildEmptyState()
+                          ? _buildEmptyState(isDark)
                           : ListView.builder(
                               physics: const AlwaysScrollableScrollPhysics(),
                               padding:
@@ -244,7 +262,7 @@ class _ForumPageState extends State<ForumPage> {
     );
   }
 
-  Widget _buildTopBar(BuildContext context) {
+  Widget _buildTopBar(BuildContext context, bool isDark) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 10, 16, 8),
       child: Row(
@@ -259,31 +277,31 @@ class _ForumPageState extends State<ForumPage> {
               width: 40,
               height: 40,
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: CurhatinColors.circleBtnBg(isDark),
                 shape: BoxShape.circle,
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.black.withValues(alpha: 0.08),
+                    color: Colors.black.withValues(alpha: isDark ? 0.35 : 0.08),
                     blurRadius: 8,
                     offset: const Offset(0, 2),
                   ),
                 ],
               ),
-              child: const Icon(
+              child: Icon(
                 Icons.arrow_back_ios_new_rounded,
-                color: Color(0xFF0B256B),
+                color: CurhatinColors.heading(isDark),
                 size: 18,
               ),
             ),
           ),
           const SizedBox(width: 14),
-          const Text(
-            'RUANG DISKUSI',
+          Text(
+            _settings.tr('RUANG DISKUSI', 'DISCUSSION ROOM'),
             style: TextStyle(
               fontFamily: 'Poppins',
               fontSize: 18,
               fontWeight: FontWeight.w800,
-              color: Color(0xFF0B256B),
+              color: CurhatinColors.heading(isDark),
               letterSpacing: 0.4,
             ),
           ),
@@ -303,7 +321,7 @@ class _ForumPageState extends State<ForumPage> {
     );
   }
 
-  Widget _buildEmptyState() {
+  Widget _buildEmptyState(bool isDark) {
     return Center(
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
@@ -311,19 +329,24 @@ class _ForumPageState extends State<ForumPage> {
           Icon(
             Icons.forum_outlined,
             size: 72,
-            color: AppColors.textTertiary,
+            color: CurhatinColors.textMuted(isDark),
           ),
           const SizedBox(height: 16),
           Text(
-            'Belum ada diskusi',
+            _settings.tr('Belum ada diskusi', 'No discussions yet'),
             style: AppTextStyles.heading3.copyWith(
-              color: AppColors.textSecondary,
+              color: CurhatinColors.heading(isDark),
             ),
           ),
           const SizedBox(height: 8),
           Text(
-            'Jadilah yang pertama memulai diskusi!',
-            style: AppTextStyles.bodySmall,
+            _settings.tr(
+              'Jadilah yang pertama memulai diskusi!',
+              'Be the first to start a discussion!',
+            ),
+            style: AppTextStyles.bodySmall.copyWith(
+              color: CurhatinColors.textMuted(isDark),
+            ),
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: 24),
@@ -336,7 +359,7 @@ class _ForumPageState extends State<ForumPage> {
                   borderRadius: BorderRadius.circular(12)),
             ),
             icon: const Icon(Icons.add_rounded),
-            label: const Text('Mulai Diskusi'),
+            label: Text(_settings.tr('Mulai Diskusi', 'Start Discussion')),
           ),
         ],
       ),

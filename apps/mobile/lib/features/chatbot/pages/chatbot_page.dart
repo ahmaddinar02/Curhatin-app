@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import '../../../services/api_service.dart';
 import '../data/athena_responder.dart';
 import '../data/dummy_chat_history.dart';
 import '../models/chat_message_model.dart';
@@ -28,12 +29,58 @@ class _ChatbotPageState extends State<ChatbotPage> {
   String? _activeSessionId;
   List<ChatMessageModel> _messages = [];
   bool _isBotTyping = false;
+  bool _isLoadingMessages = false;
   Timer? _replyTimer;
 
   @override
   void initState() {
     super.initState();
     _sessions = DummyChatHistory.createInitialSessions();
+    _fetchSessionsFromBackend();
+  }
+
+  void _showErrorSnack(String message, {bool isError = true}) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(message),
+          backgroundColor:
+              isError ? const Color(0xFFE53935) : ChatbotColors.primary,
+          behavior: SnackBarBehavior.floating,
+          duration: const Duration(seconds: 3),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+          margin: const EdgeInsets.fromLTRB(16, 0, 16, 84),
+        ),
+      );
+  }
+
+  Future<void> _fetchSessionsFromBackend() async {
+    if (!ApiService.isUserRole) return;
+    final res = await ApiService.getChatSessions(limit: 10);
+    if (!mounted) return;
+
+    if (res['forbidden'] == true) {
+      _showErrorSnack(
+        res['message']?.toString() ??
+            'Fitur chatbot hanya tersedia untuk akun role user.',
+      );
+      return;
+    }
+
+    if (res['success'] == true && res['data'] is List) {
+      final list = res['data'] as List;
+      final loaded = list
+          .whereType<Map<String, dynamic>>()
+          .map(ChatSessionModel.fromJson)
+          .toList();
+      setState(() {
+        _sessions = loaded;
+      });
+    }
   }
 
   @override
@@ -45,9 +92,16 @@ class _ChatbotPageState extends State<ChatbotPage> {
     super.dispose();
   }
 
-  void _sendMessage([String? presetText]) {
+  Future<void> _sendMessage([String? presetText]) async {
     final text = (presetText ?? _inputController.text).trim();
-    if (text.isEmpty || _isBotTyping) return;
+    if (text.isEmpty || _isBotTyping || _isLoadingMessages) return;
+
+    if (!ApiService.isUserRole) {
+      _showErrorSnack(
+        'Fitur chatbot hanya tersedia untuk akun dengan role user.',
+      );
+      return;
+    }
 
     if (presetText == null) {
       _inputController.clear();
@@ -64,10 +118,87 @@ class _ChatbotPageState extends State<ChatbotPage> {
     setState(() {
       _messages = [..._messages, userMsg];
       _isBotTyping = true;
-      _upsertActiveSession(firstUserText: text, updatedAt: now);
     });
 
     _scrollToBottom();
+
+    final res = await ApiService.sendChatMessage(
+      message: text,
+      sessionId: _activeSessionId,
+    );
+    if (!mounted) return;
+
+    if (res['success'] == true &&
+        res['session'] is Map<String, dynamic> &&
+        res['user_message'] is Map<String, dynamic> &&
+        res['bot_message'] is Map<String, dynamic>) {
+      final serverSession = ChatSessionModel.fromJson(
+        res['session'] as Map<String, dynamic>,
+      );
+      final serverUserMsg = ChatMessageModel.fromJson(
+        res['user_message'] as Map<String, dynamic>,
+      );
+      final serverBotMsg = ChatMessageModel.fromJson(
+        res['bot_message'] as Map<String, dynamic>,
+      );
+
+      setState(() {
+        final nextMessages = List<ChatMessageModel>.from(_messages);
+        if (nextMessages.isNotEmpty && nextMessages.last.id == userMsg.id) {
+          nextMessages[nextMessages.length - 1] = serverUserMsg;
+        } else {
+          nextMessages.add(serverUserMsg);
+        }
+        nextMessages.add(serverBotMsg);
+
+        _messages = nextMessages;
+        _activeSessionId = serverSession.id;
+        _isBotTyping = false;
+
+        _sessions.removeWhere((s) => s.id == serverSession.id);
+        _sessions.insert(
+          0,
+          serverSession.copyWith(
+            messages: List<ChatMessageModel>.from(nextMessages),
+            messagesLoaded: true,
+          ),
+        );
+      });
+      _scrollToBottom();
+      return;
+    }
+
+    if (res['forbidden'] == true) {
+      setState(() {
+        _messages = _messages.where((m) => m.id != userMsg.id).toList();
+        _isBotTyping = false;
+      });
+      _showErrorSnack(
+        res['message']?.toString() ??
+            'Fitur chatbot hanya tersedia untuk akun role user.',
+      );
+      return;
+    }
+
+    if (res['backend_error'] == true) {
+      setState(() {
+        _messages = _messages.where((m) => m.id != userMsg.id).toList();
+        _isBotTyping = false;
+      });
+      if (_inputController.text.isEmpty) {
+        _inputController.text = text;
+      }
+      _showErrorSnack(
+        res['message']?.toString() ??
+            'Maaf, Athena mengalami kendala koneksi AI.',
+      );
+      return;
+    }
+
+    // Fallback lokal saat server backend offline (mode demo & widget test)
+    setState(() {
+      _upsertActiveSession(firstUserText: text, updatedAt: now);
+    });
 
     _replyTimer?.cancel();
     _replyTimer = Timer(const Duration(milliseconds: 550), () {
@@ -144,12 +275,26 @@ class _ChatbotPageState extends State<ChatbotPage> {
       _activeSessionId = null;
       _messages = [];
       _isBotTyping = false;
+      _isLoadingMessages = false;
     });
   }
 
-  void _deleteCurrentConversation() {
+  Future<void> _deleteCurrentConversation() async {
     _replyTimer?.cancel();
     final removedId = _activeSessionId;
+
+    if (removedId != null && int.tryParse(removedId) != null) {
+      final res = await ApiService.deleteChatSession(removedId);
+      if (!mounted) return;
+      if (res['forbidden'] == true) {
+        _showErrorSnack(
+          res['message']?.toString() ??
+              'Fitur chatbot hanya tersedia untuk akun role user.',
+        );
+        return;
+      }
+    }
+
     setState(() {
       if (removedId != null) {
         _sessions.removeWhere((s) => s.id == removedId);
@@ -157,32 +302,69 @@ class _ChatbotPageState extends State<ChatbotPage> {
       _activeSessionId = null;
       _messages = [];
       _isBotTyping = false;
+      _isLoadingMessages = false;
     });
 
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(
-          content: const Text('Percakapan dihapus'),
-          backgroundColor: ChatbotColors.primary,
-          behavior: SnackBarBehavior.floating,
-          duration: const Duration(seconds: 2),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-          ),
-          margin: const EdgeInsets.fromLTRB(16, 0, 16, 84),
-        ),
-      );
+    _showErrorSnack('Percakapan dihapus', isError: false);
   }
 
-  void _selectHistorySession(ChatSessionModel session) {
+  Future<void> _selectHistorySession(ChatSessionModel session) async {
     _replyTimer?.cancel();
+
+    if (session.messagesLoaded) {
+      setState(() {
+        _activeSessionId = session.id;
+        _messages = List<ChatMessageModel>.from(session.messages);
+        _isBotTyping = false;
+        _isLoadingMessages = false;
+      });
+      _scrollToBottom();
+      return;
+    }
+
     setState(() {
       _activeSessionId = session.id;
-      _messages = List<ChatMessageModel>.from(session.messages);
+      _messages = [];
       _isBotTyping = false;
+      _isLoadingMessages = true;
     });
-    _scrollToBottom();
+
+    final res = await ApiService.getChatMessages(session.id);
+    if (!mounted) return;
+
+    if (res['forbidden'] == true) {
+      setState(() => _isLoadingMessages = false);
+      _showErrorSnack(
+        res['message']?.toString() ??
+            'Fitur chatbot hanya tersedia untuk akun role user.',
+      );
+      return;
+    }
+
+    if (res['success'] == true && res['data'] is List) {
+      final loaded = (res['data'] as List)
+          .whereType<Map<String, dynamic>>()
+          .map(ChatMessageModel.fromJson)
+          .toList();
+      setState(() {
+        _isLoadingMessages = false;
+        _messages = loaded;
+        final idx = _sessions.indexWhere((s) => s.id == session.id);
+        if (idx != -1) {
+          _sessions[idx] = _sessions[idx].copyWith(
+            messages: List<ChatMessageModel>.from(loaded),
+            messagesLoaded: true,
+          );
+        }
+      });
+      _scrollToBottom();
+      return;
+    }
+
+    setState(() => _isLoadingMessages = false);
+    _showErrorSnack(
+      res['message']?.toString() ?? 'Gagal memuat isi percakapan.',
+    );
   }
 
   void _openHistoryPopup() {
@@ -229,7 +411,13 @@ class _ChatbotPageState extends State<ChatbotPage> {
                 child: GestureDetector(
                   onTap: () => _focusNode.unfocus(),
                   behavior: HitTestBehavior.translucent,
-                  child: _messages.isEmpty
+                  child: _isLoadingMessages
+                      ? const Center(
+                          child: CircularProgressIndicator(
+                            color: ChatbotColors.primary,
+                          ),
+                        )
+                      : _messages.isEmpty
                       ? const ChatbotWelcomeView()
                       : ListView.builder(
                           controller: _scrollController,

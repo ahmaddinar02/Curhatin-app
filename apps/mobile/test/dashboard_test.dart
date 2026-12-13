@@ -1,3 +1,4 @@
+import 'package:curhatin/core/app_settings.dart';
 import 'package:curhatin/features/chatbot/pages/chatbot_page.dart';
 import 'package:curhatin/features/mood/pages/mood_tracker_page.dart';
 import 'package:curhatin/features/relaxation/pages/relaxation_page.dart';
@@ -8,6 +9,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  setUp(() {
+    AppSettings.instance.reset();
+    AppSettings.instance.nowProvider = () => DateTime(2026, 12, 13, 12, 0);
+  });
+
+  tearDown(() {
+    AppSettings.instance.reset();
+  });
+
   testWidgets(
     'Dashboard memakai Background_1, logo curhatinlogo2, maskot 7 & 8, kartu fitur baru, serta menghapus elemen kotak kuning',
     (WidgetTester tester) async {

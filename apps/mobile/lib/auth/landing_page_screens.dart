@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../core/app_settings.dart';
 import 'login_page_screens.dart';
 import '../screens/dashboard.dart';
 
@@ -8,8 +9,11 @@ class LandingPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final size = MediaQuery.of(context).size;
+    final settings = AppSettings.instance;
 
-    return Scaffold(
+    return ListenableBuilder(
+      listenable: settings,
+      builder: (context, _) => Scaffold(
       body: Container(
         width: size.width,
         height: size.height,
@@ -52,32 +56,10 @@ class LandingPage extends StatelessWidget {
                     // Logo di Atas
                     Padding(
                       padding: const EdgeInsets.only(top: 20.0),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          const Text(
-                            'Curhatin',
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 28,
-                              fontWeight: FontWeight.bold,
-                              letterSpacing: 0.5,
-                            ),
-                          ),
-                          const SizedBox(width: 4),
-                          Container(
-                            padding: const EdgeInsets.all(4),
-                            decoration: const BoxDecoration(
-                              color: Colors.white,
-                              shape: BoxShape.circle,
-                            ),
-                            child: const Icon(
-                              Icons.favorite,
-                              color: Color(0xFF1B3599),
-                              size: 12,
-                            ),
-                          ),
-                        ],
+                      child: Image.asset(
+                        'assets/images/logo_curhatin_putih.png',
+                        height: 52,
+                        fit: BoxFit.contain,
                       ),
                     ),
 
@@ -94,7 +76,7 @@ class LandingPage extends StatelessWidget {
                                 width: 280,
                                 height: 220,
                                 decoration: BoxDecoration(
-                                  color: Colors.white.withOpacity(0.05),
+                                  color: Colors.white.withValues(alpha: 0.05),
                                   borderRadius: BorderRadius.circular(20),
                                 ),
                                 child: const Center(
@@ -111,19 +93,29 @@ class LandingPage extends StatelessWidget {
                         const SizedBox(height: 24),
                         RichText(
                           textAlign: TextAlign.center,
-                          text: const TextSpan(
-                            style: TextStyle(
+                          text: TextSpan(
+                            style: const TextStyle(
                               fontSize: 28,
                               fontWeight: FontWeight.bold,
                               color: Colors.white,
                               height: 1.3,
                             ),
                             children: [
-                              TextSpan(text: 'Ruang Aman\n'),
-                              TextSpan(text: 'Untuk '),
                               TextSpan(
-                                text: 'Setiap Cerita.',
-                                style: TextStyle(
+                                text: settings.tr(
+                                  'Ruang Aman\n',
+                                  'A Safe Space\n',
+                                ),
+                              ),
+                              TextSpan(
+                                text: settings.tr('Untuk ', 'For '),
+                              ),
+                              TextSpan(
+                                text: settings.tr(
+                                  'Setiap Cerita.',
+                                  'Every Story.',
+                                ),
+                                style: const TextStyle(
                                   color: Color(0xFF64B5F6),
                                 ),
                               ),
@@ -159,18 +151,21 @@ class LandingPage extends StatelessWidget {
                                   borderRadius: BorderRadius.circular(30),
                                 ),
                               ),
-                              child: const Row(
+                              child: Row(
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 children: [
                                   Text(
-                                    'Mulai Sekarang',
-                                    style: TextStyle(
+                                    settings.tr(
+                                      'Mulai Sekarang',
+                                      'Get Started',
+                                    ),
+                                    style: const TextStyle(
                                       fontSize: 16,
                                       fontWeight: FontWeight.w600,
                                     ),
                                   ),
-                                  SizedBox(width: 8),
-                                  Text(
+                                  const SizedBox(width: 8),
+                                  const Text(
                                     '→',
                                     style: TextStyle(
                                       fontSize: 18,
@@ -192,9 +187,12 @@ class LandingPage extends StatelessWidget {
                                 (route) => false,
                               );
                             },
-                            child: const Text(
-                              'Lanjutkan Tanpa Akun',
-                              style: TextStyle(
+                            child: Text(
+                              settings.tr(
+                                'Lanjutkan Tanpa Akun',
+                                'Continue Without Account',
+                              ),
+                              style: const TextStyle(
                                 color: Colors.white70,
                                 fontSize: 14,
                                 fontWeight: FontWeight.w500,
@@ -211,6 +209,7 @@ class LandingPage extends StatelessWidget {
           ],
         ),
       ),
+    ),
     );
   }
 }
