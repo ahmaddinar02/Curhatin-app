@@ -31,9 +31,9 @@ PROMPT;
             throw new RuntimeException('GEMINI_API_KEY belum dikonfigurasi pada server.');
         }
 
-        $model = trim((string) config('services.gemini.model', 'gemini-2.5-flash'));
-        if ($model === '' || $model === 'gemini-2.5flash') {
-            $model = 'gemini-2.5-flash';
+        $model = trim((string) config('services.gemini.model', 'gemini-3.5-flash-lite'));
+        if ($model === '' || in_array($model, ['gemini-2.5flash', 'gemini-2.5-flash'], true)) {
+            $model = 'gemini-3.5-flash-lite';
         }
 
         $contents = [];
