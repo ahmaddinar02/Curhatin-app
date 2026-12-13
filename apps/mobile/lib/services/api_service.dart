@@ -18,7 +18,9 @@ class ApiService {
     return 'http://127.0.0.1:8000/api';
   }
 
-  static String baseUrl = defaultBaseUrl;
+  // URL publik Cloudflare Quick Tunnel aktif (ganti kembali ke defaultBaseUrl untuk lokal)
+  static String baseUrl =
+      'https://closure-sports-purchasing-coupon.trycloudflare.com/api';
 
   /// Token sesi pengguna aktif
   static String? token;
