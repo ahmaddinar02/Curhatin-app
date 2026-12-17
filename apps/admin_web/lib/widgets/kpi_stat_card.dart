@@ -35,7 +35,7 @@ class KpiStatCard extends StatelessWidget {
         onTap: onTap,
         borderRadius: BorderRadius.circular(16),
         child: Container(
-          padding: const EdgeInsets.all(18),
+          padding: const EdgeInsets.all(15),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(16),
             border: Border.all(color: AdminColors.border(isDark)),
@@ -47,20 +47,20 @@ class KpiStatCard extends StatelessWidget {
               Row(
                 children: [
                   Container(
-                    width: 42,
-                    height: 42,
+                    width: 38,
+                    height: 38,
                     decoration: BoxDecoration(
                       color: accentColor.withValues(alpha: isDark ? 0.22 : 0.12),
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(11),
                     ),
-                    child: Icon(icon, color: accentColor, size: 22),
+                    child: Icon(icon, color: accentColor, size: 20),
                   ),
                   const Spacer(),
                   if (badgeText != null)
                     Container(
                       padding: const EdgeInsets.symmetric(
-                        horizontal: 9,
-                        vertical: 4,
+                        horizontal: 8,
+                        vertical: 3,
                       ),
                       decoration: BoxDecoration(
                         color: accentColor.withValues(alpha: isDark ? 0.20 : 0.10),
@@ -70,42 +70,45 @@ class KpiStatCard extends StatelessWidget {
                         badgeText!,
                         style: TextStyle(
                           color: accentColor,
-                          fontSize: 11,
+                          fontSize: 10.5,
                           fontWeight: FontWeight.w600,
                         ),
                       ),
                     ),
                 ],
               ),
-              const SizedBox(height: 14),
-              Text(
-                value,
-                style: TextStyle(
-                  color: AdminColors.heading(isDark),
-                  fontSize: 26,
-                  fontWeight: FontWeight.w700,
-                  height: 1.1,
+              const SizedBox(height: 8),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  value,
+                  style: TextStyle(
+                    color: AdminColors.heading(isDark),
+                    fontSize: 24,
+                    fontWeight: FontWeight.w700,
+                    height: 1.1,
+                  ),
                 ),
               ),
-              const SizedBox(height: 4),
+              const SizedBox(height: 2),
               Text(
                 title,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   color: AdminColors.textPrimary(isDark),
-                  fontSize: 13.5,
+                  fontSize: 13,
                   fontWeight: FontWeight.w600,
                 ),
               ),
-              const SizedBox(height: 2),
               Text(
                 subtitle,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   color: AdminColors.textMuted(isDark),
-                  fontSize: 11.5,
+                  fontSize: 11,
                 ),
               ),
             ],

@@ -744,9 +744,11 @@ DROP TABLE IF EXISTS `relaksasi_audio`;
 CREATE TABLE `relaksasi_audio` (
   `id_materi` bigint(20) unsigned NOT NULL,
   `file_audio` varchar(500) NOT NULL,
+  `kategori_audio` varchar(100) DEFAULT NULL,
   `durasi_detik` int(10) unsigned NOT NULL,
   `loop_audio` tinyint(1) NOT NULL DEFAULT 0,
   PRIMARY KEY (`id_materi`),
+  KEY `idx_relaksasi_audio_kategori` (`kategori_audio`),
   CONSTRAINT `fk_audio_materi` FOREIGN KEY (`id_materi`) REFERENCES `materi_relaksasi` (`id_materi`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
@@ -757,7 +759,7 @@ CREATE TABLE `relaksasi_audio` (
 
 LOCK TABLES `relaksasi_audio` WRITE;
 /*!40000 ALTER TABLE `relaksasi_audio` DISABLE KEYS */;
-INSERT INTO `relaksasi_audio` VALUES (1,'demo/audio/hujan.mp3',600,1),(2,'demo/audio/piano.mp3',480,0);
+INSERT INTO `relaksasi_audio` VALUES (1,'demo/audio/hujan.mp3','Tenang',600,1),(2,'demo/audio/piano.mp3','Tenang',480,0);
 /*!40000 ALTER TABLE `relaksasi_audio` ENABLE KEYS */;
 UNLOCK TABLES;
 

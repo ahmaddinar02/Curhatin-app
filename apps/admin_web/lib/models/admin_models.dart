@@ -1,4 +1,5 @@
 /// Model data Admin Panel yang selaras dengan skema tabel MySQL `curhatin.sql`.
+library;
 
 class AdminUserRecord {
   final int id;

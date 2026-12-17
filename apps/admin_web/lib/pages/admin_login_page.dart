@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../core/admin_settings.dart';
@@ -16,14 +18,52 @@ class AdminLoginPage extends StatefulWidget {
 }
 
 class _AdminLoginPageState extends State<AdminLoginPage> {
+  static const List<String> _heroImages = [
+    'assets/images/logo_hero1.png',
+    'assets/images/logo_hero.png',
+    'assets/images/maskot_10.png',
+    'assets/images/maskot_9.png',
+    'assets/images/maskot_2.png',
+  ];
+
   final _identifierCtrl = TextEditingController(text: 'admin.demo@curhatin.test');
   final _passwordCtrl = TextEditingController(text: 'admin123');
   bool _obscurePassword = true;
   bool _isSubmitting = false;
   String? _errorMessage;
+  int _currentHeroIndex = 0;
+  Timer? _heroTimer;
+  bool _didPrecache = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _heroTimer = Timer.periodic(const Duration(seconds: 4), (_) {
+      if (!mounted) return;
+      setState(() {
+        _currentHeroIndex = (_currentHeroIndex + 1) % _heroImages.length;
+      });
+    });
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_didPrecache) {
+      _didPrecache = true;
+      precacheImage(
+        const AssetImage('assets/images/logo_curhatin_putih.png'),
+        context,
+      );
+      for (final asset in _heroImages) {
+        precacheImage(AssetImage(asset), context);
+      }
+    }
+  }
 
   @override
   void dispose() {
+    _heroTimer?.cancel();
     _identifierCtrl.dispose();
     _passwordCtrl.dispose();
     super.dispose();
@@ -84,7 +124,7 @@ class _AdminLoginPageState extends State<AdminLoginPage> {
                         child: Row(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            Expanded(flex: 5, child: _buildBrandHero(isEn)),
+                            Expanded(flex: 5, child: _buildBrandHero()),
                             Expanded(
                               flex: 5,
                               child: _buildLoginForm(isDark, isEn),
@@ -95,7 +135,7 @@ class _AdminLoginPageState extends State<AdminLoginPage> {
                     : Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          _buildBrandHero(isEn, compact: true),
+                          _buildBrandHero(compact: true),
                           _buildLoginForm(isDark, isEn),
                         ],
                       ),
@@ -107,7 +147,9 @@ class _AdminLoginPageState extends State<AdminLoginPage> {
     );
   }
 
-  Widget _buildBrandHero(bool isEn, {bool compact = false}) {
+  Widget _buildBrandHero({bool compact = false}) {
+    final currentAsset = _heroImages[_currentHeroIndex];
+
     return Container(
       padding: EdgeInsets.all(compact ? 24 : 36),
       decoration: const BoxDecoration(
@@ -122,125 +164,65 @@ class _AdminLoginPageState extends State<AdminLoginPage> {
         ),
       ),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.center,
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Row(
-            children: [
-              Image.asset(
-                'assets/images/logo_curhatin_putih.png',
-                height: 40,
-                fit: BoxFit.contain,
-                errorBuilder: (_, _, _) => const Text(
-                  'Curhatin',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 26,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-              ),
-              const SizedBox(width: 10),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.16),
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: const Text(
-                  'ADMIN WEB',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 10.5,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 0.8,
-                  ),
-                ),
-              ),
-            ],
+          Center(
+            child: Image.asset(
+              'assets/images/logo_curhatin_putih.png',
+              height: compact ? 52 : 64,
+              fit: BoxFit.contain,
+            ),
           ),
           SizedBox(height: compact ? 20 : 28),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              if (!compact)
-                Center(
-                  child: Padding(
-                    padding: const EdgeInsets.only(bottom: 18),
-                    child: Image.asset(
-                      'assets/images/maskot.png',
-                      height: 120,
-                      fit: BoxFit.contain,
-                      errorBuilder: (_, _, _) => const Icon(
-                        Icons.admin_panel_settings_rounded,
-                        size: 72,
-                        color: Colors.white70,
-                      ),
+          Center(
+            child: SizedBox(
+              height: compact ? 190 : 300,
+              child: AnimatedSwitcher(
+                duration: const Duration(milliseconds: 600),
+                switchInCurve: Curves.easeOutCubic,
+                switchOutCurve: Curves.easeInCubic,
+                transitionBuilder: (child, animation) {
+                  return FadeTransition(
+                    opacity: animation,
+                    child: ScaleTransition(
+                      scale: Tween<double>(begin: 0.94, end: 1.0)
+                          .animate(animation),
+                      child: child,
                     ),
+                  );
+                },
+                child: Image.asset(
+                  currentAsset,
+                  key: ValueKey(currentAsset),
+                  fit: BoxFit.contain,
+                  errorBuilder: (_, _, _) => const Icon(
+                    Icons.image_outlined,
+                    size: 96,
+                    color: Colors.white70,
                   ),
                 ),
-              Text(
-                isEn
-                    ? 'Control Center for Curhatin Mental Health Platform'
-                    : 'Pusat Kendali Ekosistem Kesehatan Mental Curhatin',
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 22,
-                  fontWeight: FontWeight.w700,
-                  height: 1.3,
+              ),
+            ),
+          ),
+          SizedBox(height: compact ? 16 : 24),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: List.generate(_heroImages.length, (index) {
+              final active = index == _currentHeroIndex;
+              return AnimatedContainer(
+                duration: const Duration(milliseconds: 250),
+                margin: const EdgeInsets.symmetric(horizontal: 4),
+                width: active ? 22 : 8,
+                height: 8,
+                decoration: BoxDecoration(
+                  color: active
+                      ? Colors.white
+                      : Colors.white.withValues(alpha: 0.35),
+                  borderRadius: BorderRadius.circular(999),
                 ),
-              ),
-              const SizedBox(height: 12),
-              _heroFeature(
-                Icons.people_alt_outlined,
-                isEn
-                    ? 'User access control, roles & audit activity logs'
-                    : 'Kelola total pengguna, role admin/user, dan activity log',
-              ),
-              _heroFeature(
-                Icons.shield_outlined,
-                isEn
-                    ? 'Forum moderation, DASS-21 assessments & privacy-first journals'
-                    : 'Moderasi forum, asesmen DASS-21, dan privasi jurnal digital',
-              ),
-              _heroFeature(
-                Icons.auto_awesome_outlined,
-                isEn
-                    ? 'Relaxation content curation & Athena AI safety guardrails'
-                    : 'Kurasi Pojok Relaksasi, Mood Tracker, dan Athena AI',
-              ),
-            ],
-          ),
-          SizedBox(height: compact ? 12 : 24),
-          Text(
-            '© 2026 Curhatin Platform • Ruang Aman Untuk Setiap Cerita',
-            style: TextStyle(
-              color: Colors.white.withValues(alpha: 0.72),
-              fontSize: 11.5,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _heroFeature(IconData icon, String text) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(icon, color: AdminColors.skyAccent, size: 18),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Text(
-              text,
-              style: TextStyle(
-                color: Colors.white.withValues(alpha: 0.88),
-                fontSize: 13,
-                height: 1.4,
-              ),
-            ),
+              );
+            }),
           ),
         ],
       ),

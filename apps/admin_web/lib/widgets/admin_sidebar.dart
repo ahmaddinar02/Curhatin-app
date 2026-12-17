@@ -54,46 +54,22 @@ class AdminSidebar extends StatelessWidget {
           children: [
             // ── BRAND HEADER ───────────────────────────────────────────
             Padding(
-              padding: const EdgeInsets.fromLTRB(20, 20, 16, 16),
-              child: Row(
-                children: [
-                  Image.asset(
-                    'assets/images/logo_curhatin_putih.png',
-                    height: 34,
-                    fit: BoxFit.contain,
-                    errorBuilder: (_, _, _) => const Text(
-                      'Curhatin',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontSize: 22,
-                        fontWeight: FontWeight.w800,
-                      ),
+              padding: const EdgeInsets.fromLTRB(20, 22, 20, 18),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: Image.asset(
+                  'assets/images/logo_curhatin_putih.png',
+                  height: 52,
+                  fit: BoxFit.contain,
+                  errorBuilder: (_, _, _) => const Text(
+                    'Curhatin',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 30,
+                      fontWeight: FontWeight.w800,
                     ),
                   ),
-                  const Spacer(),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 9,
-                      vertical: 4,
-                    ),
-                    decoration: BoxDecoration(
-                      color: AdminColors.skyAccent.withValues(alpha: 0.18),
-                      borderRadius: BorderRadius.circular(20),
-                      border: Border.all(
-                        color: AdminColors.skyAccent.withValues(alpha: 0.45),
-                      ),
-                    ),
-                    child: const Text(
-                      'ADMIN',
-                      style: TextStyle(
-                        color: AdminColors.skyAccent,
-                        fontSize: 10.5,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: 0.8,
-                      ),
-                    ),
-                  ),
-                ],
+                ),
               ),
             ),
 
@@ -104,8 +80,6 @@ class AdminSidebar extends StatelessWidget {
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(12, 14, 12, 14),
                 children: [
-                  _sectionLabel('1. ${isEn ? 'DASHBOARD' : 'DASHBOARD'}'),
-                  const SizedBox(height: 6),
                   _NavTile(
                     item: AdminNavItem.dashboard,
                     label: isEn ? 'Overview' : 'Ringkasan Dashboard',
@@ -142,9 +116,9 @@ class AdminSidebar extends StatelessWidget {
                     ),
                   ),
 
-                  const SizedBox(height: 18),
-                  _sectionLabel('2. ${isEn ? 'SYSTEM' : 'PENGATURAN'}'),
-                  const SizedBox(height: 6),
+                  const SizedBox(height: 12),
+                  Divider(color: Colors.white.withValues(alpha: 0.09), height: 1),
+                  const SizedBox(height: 12),
                   _NavTile(
                     item: AdminNavItem.settings,
                     label: AdminNavItem.settings.label(isEn),
@@ -155,51 +129,44 @@ class AdminSidebar extends StatelessWidget {
               ),
             ),
 
-            // ── 3. LOGOUT ──────────────────────────────────────────────
+            // ── LOGOUT ─────────────────────────────────────────────────
             Divider(color: Colors.white.withValues(alpha: 0.09), height: 1),
             Padding(
-              padding: const EdgeInsets.fromLTRB(12, 10, 12, 16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _sectionLabel('3. ${isEn ? 'SESSION' : 'SESI'}'),
-                  const SizedBox(height: 6),
-                  Material(
-                    color: Colors.redAccent.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(12),
-                    child: InkWell(
-                      onTap: () {
-                        if (isDrawer) Navigator.of(context).pop();
-                        onLogout();
-                      },
-                      borderRadius: BorderRadius.circular(12),
-                      child: Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 14,
-                          vertical: 12,
+              padding: const EdgeInsets.fromLTRB(12, 12, 12, 16),
+              child: Material(
+                color: Colors.redAccent.withValues(alpha: 0.12),
+                borderRadius: BorderRadius.circular(12),
+                child: InkWell(
+                  onTap: () {
+                    if (isDrawer) Navigator.of(context).pop();
+                    onLogout();
+                  },
+                  borderRadius: BorderRadius.circular(12),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 12,
+                    ),
+                    child: Row(
+                      children: [
+                        const Icon(
+                          Icons.logout_rounded,
+                          color: Color(0xFFFF8A8A),
+                          size: 20,
                         ),
-                        child: Row(
-                          children: [
-                            const Icon(
-                              Icons.logout_rounded,
-                              color: Color(0xFFFF8A8A),
-                              size: 20,
-                            ),
-                            const SizedBox(width: 12),
-                            Text(
-                              isEn ? 'Logout' : 'Logout',
-                              style: const TextStyle(
-                                color: Color(0xFFFFB4B4),
-                                fontSize: 13.5,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ],
+                        const SizedBox(width: 12),
+                        Text(
+                          isEn ? 'Logout' : 'Logout',
+                          style: const TextStyle(
+                            color: Color(0xFFFFB4B4),
+                            fontSize: 13.5,
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
-                      ),
+                      ],
                     ),
                   ),
-                ],
+                ),
               ),
             ),
           ],
@@ -211,21 +178,6 @@ class AdminSidebar extends StatelessWidget {
   void _handleSelect(BuildContext context, AdminNavItem item) {
     if (isDrawer) Navigator.of(context).pop();
     onSelect(item);
-  }
-
-  Widget _sectionLabel(String text) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 10),
-      child: Text(
-        text,
-        style: TextStyle(
-          color: Colors.white.withValues(alpha: 0.50),
-          fontSize: 10.5,
-          fontWeight: FontWeight.w700,
-          letterSpacing: 1.0,
-        ),
-      ),
-    );
   }
 }
 

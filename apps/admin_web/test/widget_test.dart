@@ -19,9 +19,36 @@ void main() {
       await tester.pumpWidget(CurhatinAdminApp(store: store));
       await tester.pumpAndSettle();
 
-      // Verifikasi halaman login tampil pertama kali
+      // Verifikasi halaman login tampil pertama kali & teks deskripsi kiri serta ADMIN WEB dihapus
       expect(find.text('Masuk ke Halaman Admin'), findsOneWidget);
       expect(find.text('Masuk Cepat (Mode Demo Admin)'), findsOneWidget);
+      expect(find.text('ADMIN WEB'), findsNothing);
+      expect(
+        find.text('Pusat Kendali Ekosistem Kesehatan Mental Curhatin'),
+        findsNothing,
+      );
+      expect(
+        find.text('© 2026 Curhatin Platform • Ruang Aman Untuk Setiap Cerita'),
+        findsNothing,
+      );
+
+      // Verifikasi rotasi 5 gambar hero setiap 4 detik
+      expect(find.byKey(const ValueKey('assets/images/logo_hero1.png')), findsOneWidget);
+      await tester.pump(const Duration(seconds: 4));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('assets/images/logo_hero.png')), findsOneWidget);
+      await tester.pump(const Duration(seconds: 4));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('assets/images/maskot_10.png')), findsOneWidget);
+      await tester.pump(const Duration(seconds: 4));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('assets/images/maskot_9.png')), findsOneWidget);
+      await tester.pump(const Duration(seconds: 4));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('assets/images/maskot_2.png')), findsOneWidget);
+      await tester.pump(const Duration(seconds: 4));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('assets/images/logo_hero1.png')), findsOneWidget);
 
       // Login sebagai demo admin
       await tester.tap(find.text('Masuk Cepat (Mode Demo Admin)'));

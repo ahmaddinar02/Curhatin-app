@@ -154,21 +154,23 @@ class _AssessmentPageState extends State<AssessmentPage> {
                       final qCount = store.questions
                           .where((q) => q.assessmentId == inst.id)
                           .length;
-                      return Container(
-                        margin: const EdgeInsets.only(bottom: 10),
-                        decoration: BoxDecoration(
+                      return Padding(
+                        padding: const EdgeInsets.only(bottom: 10),
+                        child: Material(
                           color: isSelected
                               ? AdminColors.primarySoft
                                   .withValues(alpha: isDark ? 0.14 : 0.7)
                               : AdminColors.surfaceElevated(isDark),
-                          borderRadius: BorderRadius.circular(14),
-                          border: Border.all(
-                            color: isSelected
-                                ? AdminColors.primary
-                                : AdminColors.border(isDark),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
+                            side: BorderSide(
+                              color: isSelected
+                                  ? AdminColors.primary
+                                  : AdminColors.border(isDark),
+                            ),
                           ),
-                        ),
-                        child: ListTile(
+                          clipBehavior: Clip.antiAlias,
+                          child: ListTile(
                           onTap: () =>
                               setState(() => _selectedInstrumentId = inst.id),
                           title: Text(
@@ -198,6 +200,7 @@ class _AssessmentPageState extends State<AssessmentPage> {
                               ),
                             ],
                           ),
+                        ),
                         ),
                       );
                     }),

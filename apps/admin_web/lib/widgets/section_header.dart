@@ -17,15 +17,20 @@ class AdminCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDark = AdminSettings.instance.isDark;
-    return Container(
+    return SizedBox(
       width: double.infinity,
-      padding: padding,
-      decoration: BoxDecoration(
+      child: Material(
         color: AdminColors.surface(isDark),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AdminColors.border(isDark)),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: BorderSide(color: AdminColors.border(isDark)),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: Padding(
+          padding: padding,
+          child: child,
+        ),
       ),
-      child: child,
     );
   }
 }
