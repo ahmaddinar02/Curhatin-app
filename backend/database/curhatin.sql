@@ -488,7 +488,7 @@ CREATE TABLE `materi_relaksasi` (
   `created_at` timestamp NULL DEFAULT current_timestamp(),
   `updated_at` timestamp NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
   PRIMARY KEY (`id_materi`)
-) ENGINE=InnoDB AUTO_INCREMENT=6 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=37 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -497,7 +497,43 @@ CREATE TABLE `materi_relaksasi` (
 
 LOCK TABLES `materi_relaksasi` WRITE;
 /*!40000 ALTER TABLE `materi_relaksasi` DISABLE KEYS */;
-INSERT INTO `materi_relaksasi` VALUES (1,'Suara Hujan','Audio hujan untuk relaksasi','audio','musik alam','demo/hujan.jpg',10,'aktif','2026-10-30 13:44:09','2026-10-30 13:44:09'),(2,'Musik Piano Tenang','Musik instrumental','audio','musik','demo/piano.jpg',8,'aktif','2026-10-30 13:44:09','2026-10-30 13:44:09'),(3,'Meditasi Pemandangan Laut','Video relaksasi visual','video','meditasi','demo/laut.jpg',5,'aktif','2026-10-30 13:44:09','2026-10-30 13:44:09'),(4,'Pernapasan 4-4-4','Latihan pernapasan berpola','timer','pernapasan','demo/napas.jpg',3,'aktif','2026-10-30 13:44:09','2026-10-30 13:44:09'),(5,'Grounding 5-4-3-2-1','Latihan perhatian pada lingkungan','timer','grounding','demo/grounding.jpg',5,'aktif','2026-10-30 13:44:09','2026-10-30 13:44:09');
+INSERT INTO `materi_relaksasi` VALUES
+(1,'Suara Hujan','Audio hujan untuk relaksasi','audio','Tenang','demo/hujan.jpg',10,'aktif','2026-10-30 13:44:09','2026-12-18 00:00:00'),
+(2,'Musik Piano Tenang','Musik instrumental','audio','Tenang','demo/piano.jpg',8,'aktif','2026-10-30 13:44:09','2026-12-18 00:00:00'),
+(3,'Meditasi Pemandangan Laut','Video relaksasi visual','video','meditasi','demo/laut.jpg',5,'aktif','2026-10-30 13:44:09','2026-10-30 13:44:09'),
+(4,'Pernapasan 4-4-4','Latihan pernapasan berpola (Box Breathing)','timer','pernapasan','demo/napas.jpg',3,'aktif','2026-10-30 13:44:09','2026-12-18 00:00:00'),
+(5,'Grounding 5-4-3-2-1','Latihan perhatian pada lingkungan','timer','grounding','demo/grounding.jpg',5,'aktif','2026-10-30 13:44:09','2026-10-30 13:44:09'),
+(6,'Lepaskan Cemas & Stres','Sesi meditasi terpandu bersama Athena untuk meredakan kecemasan dan menenangkan pikiran.','timer','meditasi','assets/image/maskot 7.png',10,'aktif','2026-12-18 00:00:00','2026-12-18 00:00:00'),
+(7,'Meditasi Pagi — Mulai Hari dengan Tenang','Sesi singkat untuk menenangkan pikiran sebelum memulai aktivitas.','timer','meditasi','assets/image/maskot 7.png',5,'aktif','2026-12-18 00:00:00','2026-12-18 00:00:00'),
+(8,'Meditasi Tubuh — Body Scan','Lepaskan ketegangan di setiap bagian tubuh secara perlahan.','timer','meditasi','assets/image/maskot 7.png',10,'aktif','2026-12-18 00:00:00','2026-12-18 00:00:00'),
+(9,'Meditasi Malam — Lepas Beban Hari Ini','Siapkan pikiran untuk tidur yang berkualitas.','timer','meditasi','assets/image/maskot 7.png',8,'aktif','2026-12-18 00:00:00','2026-12-18 00:00:00'),
+(10,'Teknik 4-7-8','Menenangkan sistem saraf dan mengurangi kecemasan dengan cepat.','timer','pernapasan','assets/image/maskot pernapasan.png',2,'aktif','2026-12-18 00:00:00','2026-12-18 00:00:00'),
+(11,'Napas Perut (Diaphragmatic)','Mengaktifkan respons relaksasi tubuh secara alami.','timer','pernapasan','assets/image/maskot pernapasan.png',2,'aktif','2026-12-18 00:00:00','2026-12-18 00:00:00'),
+(12,'Faint','Faint oleh Linkin Park','audio','Semangat','assets/image/maskot musik.png',3,'aktif','2026-12-18 00:00:00','2026-12-18 00:00:00'),
+(13,'Numb','Numb oleh Linkin Park','audio','Semangat','assets/image/maskot musik.png',4,'aktif','2026-12-18 00:00:00','2026-12-18 00:00:00'),
+(14,'New Divide','New Divide oleh Linkin Park','audio','Semangat','assets/image/maskot musik.png',5,'aktif','2026-12-18 00:00:00','2026-12-18 00:00:00'),
+(15,'What I\'ve Done','What I\'ve Done oleh Linkin Park','audio','Semangat','assets/image/maskot musik.png',4,'aktif','2026-12-18 00:00:00','2026-12-18 00:00:00'),
+(16,'In the End','In the End oleh Linkin Park','audio','Semangat','assets/image/maskot musik.png',4,'aktif','2026-12-18 00:00:00','2026-12-18 00:00:00'),
+(17,'So Far Away','So Far Away oleh Linkin Park','audio','Semangat','assets/image/maskot musik.png',4,'aktif','2026-12-18 00:00:00','2026-12-18 00:00:00'),
+(18,'Crawling','Crawling oleh Linkin Park','audio','Semangat','assets/image/maskot musik.png',4,'aktif','2026-12-18 00:00:00','2026-12-18 00:00:00'),
+(19,'Hujan di Jendela','Hujan di Jendela oleh Alunan Alam','audio','Tenang','assets/image/maskot musik.png',5,'aktif','2026-12-18 00:00:00','2026-12-18 00:00:00'),
+(20,'Senja yang Teduh','Senja yang Teduh oleh Piano Hening','audio','Tenang','assets/image/maskot musik.png',4,'aktif','2026-12-18 00:00:00','2026-12-18 00:00:00'),
+(21,'Ombak Malam','Ombak Malam oleh Suara Pantai','audio','Tenang','assets/image/maskot musik.png',6,'aktif','2026-12-18 00:00:00','2026-12-18 00:00:00'),
+(22,'Angin Pagi','Angin Pagi oleh Akustik Damai','audio','Tenang','assets/image/maskot musik.png',5,'aktif','2026-12-18 00:00:00','2026-12-18 00:00:00'),
+(23,'Hati-Hati di Jalan','Hati-Hati di Jalan oleh Tulus','audio','Pop','assets/image/maskot musik.png',5,'aktif','2026-12-18 00:00:00','2026-12-18 00:00:00'),
+(24,'Monokrom','Monokrom oleh Tulus','audio','Pop','assets/image/maskot musik.png',4,'aktif','2026-12-18 00:00:00','2026-12-18 00:00:00'),
+(25,'Fix You','Fix You oleh Coldplay','audio','Pop','assets/image/maskot musik.png',5,'aktif','2026-12-18 00:00:00','2026-12-18 00:00:00'),
+(26,'Yellow','Yellow oleh Coldplay','audio','Pop','assets/image/maskot musik.png',5,'aktif','2026-12-18 00:00:00','2026-12-18 00:00:00'),
+(27,'5 Cara Sederhana Menjaga Kesehatan Mental','Kesehatan mental bukan kemewahan — ia adalah kebutuhan dasar setiap manusia.','bacaan','Kesehatan Mental','assets/image/maskot baca.png',5,'aktif','2026-12-18 00:00:00','2026-12-18 00:00:00'),
+(28,'Mindfulness: Hadir di Momen Ini','Pikiran kita sering melanglang ke masa lalu atau masa depan. Mindfulness membawa kita kembali.','bacaan','Mindfulness','assets/image/maskot baca.png',4,'aktif','2026-12-18 00:00:00','2026-12-18 00:00:00'),
+(29,'Mengenal Batas Diri (Boundaries)','Mengatakan tidak dengan tenang adalah bentuk kepedulian terhadap energi dan ketenanganmu.','bacaan','Refleksi Diri','assets/image/maskot baca.png',4,'aktif','2026-12-18 00:00:00','2026-12-18 00:00:00'),
+(30,'Cara Tenang Menghadapi Overthinking','Saat pikiran berputar tanpa henti, langkah kecil untuk kembali ke napas bisa menenangkan segalanya.','bacaan','Mindfulness','assets/image/maskot baca.png',5,'aktif','2026-12-18 00:00:00','2026-12-18 00:00:00'),
+(31,'Istirahat Bukan Berarti Malas','Berhenti sejenak memberi ruang bagi hati dan tubuh untuk pulih sebelum melangkah kembali.','bacaan','Refleksi Diri','assets/image/maskot baca.png',3,'aktif','2026-12-18 00:00:00','2026-12-18 00:00:00'),
+(32,'Sampai sekarang belum lupa','Tadinya dia adalah tokoh paling mungkin dipikiranku','cerita','Ruang Cerita','assets/image/maskot cerita.png',7,'aktif','2026-12-18 00:00:00','2026-12-18 00:00:00'),
+(33,'Ga tau, bingung','Kamu bingung? aku nggk.','cerita','Ruang Cerita','assets/image/maskot cerita.png',6,'aktif','2026-12-18 00:00:00','2026-12-18 00:00:00'),
+(34,'Mulai jarang','Perlahan hilang','cerita','Ruang Cerita','assets/image/maskot cerita.png',9,'aktif','2026-12-18 00:00:00','2026-12-18 00:00:00'),
+(35,'Pulang ke Diri Sendiri','Belajar berdamai dengan hal yang tidak bisa kita kendalikan.','cerita','Ruang Cerita','assets/image/maskot cerita.png',8,'aktif','2026-12-18 00:00:00','2026-12-18 00:00:00'),
+(36,'Berdamai dengan Sepi','Sepi bukan berarti sendiri, kadang ia ruang untuk bernapas.','cerita','Ruang Cerita','assets/image/maskot cerita.png',9,'aktif','2026-12-18 00:00:00','2026-12-18 00:00:00');
 /*!40000 ALTER TABLE `materi_relaksasi` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -743,6 +779,8 @@ DROP TABLE IF EXISTS `relaksasi_audio`;
 /*!40101 SET character_set_client = utf8 */;
 CREATE TABLE `relaksasi_audio` (
   `id_materi` bigint(20) unsigned NOT NULL,
+  `tipe_audio` varchar(50) NOT NULL DEFAULT 'musik',
+  `artis` varchar(150) DEFAULT NULL,
   `file_audio` varchar(500) NOT NULL,
   `kategori_audio` varchar(100) DEFAULT NULL,
   `durasi_detik` int(10) unsigned NOT NULL,
@@ -759,8 +797,63 @@ CREATE TABLE `relaksasi_audio` (
 
 LOCK TABLES `relaksasi_audio` WRITE;
 /*!40000 ALTER TABLE `relaksasi_audio` DISABLE KEYS */;
-INSERT INTO `relaksasi_audio` VALUES (1,'demo/audio/hujan.mp3','Tenang',600,1),(2,'demo/audio/piano.mp3','Tenang',480,0);
+INSERT INTO `relaksasi_audio` VALUES
+(1,'musik','Alunan Alam','demo/audio/hujan.mp3','Tenang',600,1),
+(2,'musik','Piano Hening','demo/audio/piano.mp3','Tenang',480,0),
+(12,'musik','Linkin Park','demo/audio/music/faint.mp3','Semangat',162,0),
+(13,'musik','Linkin Park','demo/audio/music/numb.mp3','Semangat',187,0),
+(14,'musik','Linkin Park','demo/audio/music/new-divide.mp3','Semangat',268,0),
+(15,'musik','Linkin Park','demo/audio/music/what-i-ve-done.mp3','Semangat',205,0),
+(16,'musik','Linkin Park','demo/audio/music/in-the-end.mp3','Semangat',216,0),
+(17,'musik','Linkin Park','demo/audio/music/so-far-away.mp3','Semangat',234,0),
+(18,'musik','Linkin Park','demo/audio/music/crawling.mp3','Semangat',209,0),
+(19,'musik','Alunan Alam','demo/audio/music/hujan-di-jendela.mp3','Tenang',255,1),
+(20,'musik','Piano Hening','demo/audio/music/senja-yang-teduh.mp3','Tenang',230,1),
+(21,'musik','Suara Pantai','demo/audio/music/ombak-malam.mp3','Tenang',310,1),
+(22,'musik','Akustik Damai','demo/audio/music/angin-pagi.mp3','Tenang',242,1),
+(23,'musik','Tulus','demo/audio/music/hati-hati-di-jalan.mp3','Pop',242,0),
+(24,'musik','Tulus','demo/audio/music/monokrom.mp3','Pop',215,0),
+(25,'musik','Coldplay','demo/audio/music/fix-you.mp3','Pop',295,0),
+(26,'musik','Coldplay','demo/audio/music/yellow.mp3','Pop',269,0),
+(32,'cerita','Rintik Sedu','demo/audio/stories/sampai-sekarang-belum-lupa.mp3','Ruang Cerita',413,0),
+(33,'cerita','Rintik Sedu','demo/audio/stories/ga-tau-bingung.mp3','Ruang Cerita',303,0),
+(34,'cerita','Rintik Sedu','demo/audio/stories/mulai-jarang.mp3','Ruang Cerita',538,0),
+(35,'cerita','Rintik Sedu','demo/audio/stories/pulang-ke-diri-sendiri.mp3','Ruang Cerita',462,0),
+(36,'cerita','Rintik Sedu','demo/audio/stories/berdamai-dengan-sepi.mp3','Ruang Cerita',538,0);
 /*!40000 ALTER TABLE `relaksasi_audio` ENABLE KEYS */;
+UNLOCK TABLES;
+
+--
+-- Table structure for table `relaksasi_bacaan`
+--
+
+DROP TABLE IF EXISTS `relaksasi_bacaan`;
+/*!40101 SET @saved_cs_client     = @@character_set_client */;
+/*!40101 SET character_set_client = utf8 */;
+CREATE TABLE `relaksasi_bacaan` (
+  `id_materi` bigint(20) unsigned NOT NULL,
+  `penulis` varchar(150) DEFAULT NULL,
+  `ringkasan` text DEFAULT NULL,
+  `konten` longtext NOT NULL,
+  `estimasi_baca_menit` int(10) unsigned NOT NULL DEFAULT 3,
+  PRIMARY KEY (`id_materi`),
+  CONSTRAINT `fk_bacaan_materi` FOREIGN KEY (`id_materi`) REFERENCES `materi_relaksasi` (`id_materi`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+/*!40101 SET character_set_client = @saved_cs_client */;
+
+--
+-- Dumping data for table `relaksasi_bacaan`
+--
+
+LOCK TABLES `relaksasi_bacaan` WRITE;
+/*!40000 ALTER TABLE `relaksasi_bacaan` DISABLE KEYS */;
+INSERT INTO `relaksasi_bacaan` VALUES
+(27,'Dr. Rina Kusuma, Psikolog','Kesehatan mental bukan kemewahan — ia adalah kebutuhan dasar setiap manusia.','Kesehatan mental bukan kemewahan — ia adalah kebutuhan dasar setiap manusia.\n\n**1. Tidur yang Cukup**\nTidur 7–9 jam per malam membantu otak memproses emosi dan memperbarui energi.\n\n**2. Gerak Tubuh Setiap Hari**\nCukup 30 menit jalan kaki dapat meningkatkan mood secara signifikan.\n\n**3. Batasi Media Sosial**\nTerlalu banyak scroll dapat memperburuk kecemasan dan perasaan tidak cukup baik.\n\n**4. Berbicara dengan Seseorang**\nJangan pendam sendiri. Cerita kepada teman atau profesional.\n\n**5. Lakukan Hal yang Kamu Sukai**\nSisihkan waktu untuk hobi dan aktivitas yang membawa kebahagiaan.',5),
+(28,'Tim Curhatin','Pikiran kita sering melanglang ke masa lalu atau masa depan. Mindfulness membawa kita kembali.','Pikiran kita sering melanglang ke masa lalu atau masa depan. Mindfulness membawa kita kembali ke momen ini.\n\nCobalah latihan sederhana ini:\n\n• Lihat 5 hal di sekitarmu\n• Sentuh 4 benda berbeda\n• Dengarkan 3 suara\n• Cium 2 aroma\n• Rasakan 1 rasa\n\nTeknik 5-4-3-2-1 ini membantu mengembalikan pikiranmu ke saat ini dan mengurangi kecemasan dengan cepat.',4),
+(29,'Dr. Rina Kusuma, Psikolog','Mengatakan tidak dengan tenang adalah bentuk kepedulian terhadap energi dan ketenanganmu.','Menetapkan batas diri bukan berarti egois. Justru batas yang sehat membantu kita tetap tulus saat hadir untuk orang lain.\n\n**1. Kenali Batas Energimu**\nPerhatikan kapan tubuh dan pikiranmu mulai lelah sebelum memaksakan diri.\n\n**2. Sampaikan dengan Jelas dan Lembut**\nKamu berhak menolak permintaan tanpa harus merasa bersalah berlebihan.\n\n**3. Konsisten Menjaga Ruang Pribadi**\nSisihkan waktu setiap hari untuk benar-benar beristirahat dari tuntutan luar.',4),
+(30,'Tim Curhatin','Saat pikiran berputar tanpa henti, langkah kecil untuk kembali ke napas bisa menenangkan segalanya.','Overthinking sering muncul ketika kita mencoba mengendalikan hal-hal yang belum terjadi.\n\n**1. Sadari Pola Pikirannya**\nKatakan dalam hati bahwa pikiran hanyalah pikiran, bukan fakta yang pasti terjadi.\n\n**2. Tuliskan di Kertas atau Jurnal**\nMemindahkan kekhawatiran ke tulisan membantu otak melihat masalah dengan lebih jernih.\n\n**3. Fokus pada Satu Langkah Berikutnya**\nPilih satu hal kecil yang bisa kamu lakukan hari ini, lalu lepaskan sisanya.',5),
+(31,'Tim Curhatin','Berhenti sejenak memberi ruang bagi hati dan tubuh untuk pulih sebelum melangkah kembali.','Di tengah kesibukan, kita sering merasa bersalah saat beristirahat. Padahal istirahat adalah bagian penting dari bertumbuh.\n\n**1. Hargai Ritme Tubuhmu**\nTidak setiap hari harus berjalan dengan kecepatan penuh.\n\n**2. Beri Izin untuk Melambat**\nMinum segelas air hangat, pejamkan mata sejenak, dan syukuri usaha yang sudah kamu lakukan hari ini.',3);
+/*!40000 ALTER TABLE `relaksasi_bacaan` ENABLE KEYS */;
 UNLOCK TABLES;
 
 --
@@ -787,7 +880,15 @@ CREATE TABLE `relaksasi_timer` (
 
 LOCK TABLES `relaksasi_timer` WRITE;
 /*!40000 ALTER TABLE `relaksasi_timer` DISABLE KEYS */;
-INSERT INTO `relaksasi_timer` VALUES (4,'pernapasan',180,15,NULL),(5,'grounding',300,1,NULL);
+INSERT INTO `relaksasi_timer` VALUES
+(4,'pernapasan',180,15,NULL),
+(5,'grounding',300,1,NULL),
+(6,'meditasi',600,1,'Suara Alam'),
+(7,'meditasi',300,1,'Hujan Tenang'),
+(8,'meditasi',600,1,'Angin Hutan'),
+(9,'meditasi',480,1,'Hujan Tenang'),
+(10,'pernapasan',76,4,NULL),
+(11,'pernapasan',96,8,NULL);
 /*!40000 ALTER TABLE `relaksasi_timer` ENABLE KEYS */;
 UNLOCK TABLES;
 
@@ -871,7 +972,7 @@ CREATE TABLE `tahapan_timer` (
   PRIMARY KEY (`id_tahapan`),
   UNIQUE KEY `uq_tahapan_urutan` (`id_materi`,`urutan`),
   CONSTRAINT `fk_tahapan_timer` FOREIGN KEY (`id_materi`) REFERENCES `relaksasi_timer` (`id_materi`) ON DELETE CASCADE
-) ENGINE=InnoDB AUTO_INCREMENT=9 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+) ENGINE=InnoDB AUTO_INCREMENT=36 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 /*!40101 SET character_set_client = @saved_cs_client */;
 
 --
@@ -880,7 +981,42 @@ CREATE TABLE `tahapan_timer` (
 
 LOCK TABLES `tahapan_timer` WRITE;
 /*!40000 ALTER TABLE `tahapan_timer` DISABLE KEYS */;
-INSERT INTO `tahapan_timer` VALUES (1,4,1,'Tarik napas','Tarik napas perlahan',4,'membesar'),(2,4,2,'Tahan napas','Tahan sebentar',4,'diam'),(3,4,3,'Hembuskan','Hembuskan perlahan',4,'mengecil'),(4,5,1,'Lihat','Sebutkan lima hal yang terlihat',60,'teks'),(5,5,2,'Sentuh','Sebutkan empat hal yang terasa',60,'teks'),(6,5,3,'Dengar','Sebutkan tiga suara',60,'teks'),(7,5,4,'Cium','Sebutkan dua aroma',60,'teks'),(8,5,5,'Rasakan','Sebutkan satu rasa',60,'teks');
+INSERT INTO `tahapan_timer` VALUES
+(1,4,1,'Tarik napas','Tarik napas perlahan',4,'membesar'),
+(2,4,2,'Tahan napas','Tahan sebentar',4,'diam'),
+(3,4,3,'Hembuskan','Hembuskan perlahan',4,'mengecil'),
+(4,5,1,'Lihat','Sebutkan lima hal yang terlihat',60,'teks'),
+(5,5,2,'Sentuh','Sebutkan empat hal yang terasa',60,'teks'),
+(6,5,3,'Dengar','Sebutkan tiga suara',60,'teks'),
+(7,5,4,'Cium','Sebutkan dua aroma',60,'teks'),
+(8,5,5,'Rasakan','Sebutkan satu rasa',60,'teks'),
+(9,6,1,'Duduk dengan Nyaman','Ambil posisi duduk yang santai dan pejamkan mata perlahan.',60,'membesar'),
+(10,6,2,'Sadar akan Napas','Perhatikan aliran napas masuk dan keluar tanpa mengubah ritmenya.',180,'diam'),
+(11,6,3,'Lepaskan Ketegangan','Sadari beban di bahu dan rahang, lalu biarkan keduanya mengendur.',240,'mengecil'),
+(12,6,4,'Penutup Tenang','Tarik napas dalam satu kali lagi dan buka mata perlahan saat siap.',120,'teks'),
+(13,7,1,'Posisi Nyaman','Duduk dengan nyaman, tutup mata perlahan.',30,'teks'),
+(14,7,2,'Tarik Napas Dalam','Tarik napas dalam selama 4 hitungan.',60,'membesar'),
+(15,7,3,'Tahan Napas','Tahan napas selama 4 hitungan.',60,'diam'),
+(16,7,4,'Hembuskan Perlahan','Hembuskan perlahan selama 6 hitungan.',60,'mengecil'),
+(17,7,5,'Hadir Saat Ini','Fokuskan perhatian pada momen sekarang.',45,'teks'),
+(18,7,6,'Ulangi dengan Tenang','Ulangi selama 5 menit hingga merasa siap memulai hari.',45,'teks'),
+(19,8,1,'Persiapan','Berbaring atau duduk dengan nyaman.',60,'teks'),
+(20,8,2,'Napas Awal','Tutup mata dan tarik napas dalam.',60,'membesar'),
+(21,8,3,'Ujung Kaki','Fokuskan perhatian ke ujung jari kaki.',120,'teks'),
+(22,8,4,'Tungkai Bawah & Atas','Perlahan naikkan perhatian ke betis, lutut, paha.',120,'teks'),
+(23,8,5,'Tubuh Bagian Atas','Lanjutkan ke perut, dada, bahu, leher, dan kepala.',120,'teks'),
+(24,8,6,'Rileks Menyeluruh','Rasakan setiap bagian tubuh menjadi lebih rileks.',120,'mengecil'),
+(25,9,1,'Berbaring Nyaman','Berbaring di tempat tidur dengan nyaman.',60,'teks'),
+(26,9,2,'Lepaskan Pikiran','Lepaskan semua pikiran tentang hari ini.',90,'teks'),
+(27,9,3,'Visualisasi Hangat','Bayangkan cahaya hangat yang menyelimuti tubuhmu.',120,'membesar'),
+(28,9,4,'Hembuskan Beban','Tarik napas perlahan dan rasakan beban menghilang.',120,'mengecil'),
+(29,9,5,'Izinkan Beristirahat','Izinkan dirimu untuk istirahat sepenuhnya.',90,'diam'),
+(30,10,1,'Tarik napas','Tarik napas perlahan melalui hidung selama 4 detik.',4,'membesar'),
+(31,10,2,'Tahan napas','Tahan napas dengan tenang selama 7 detik.',7,'diam'),
+(32,10,3,'Hembuskan','Hembuskan napas perlahan lewat mulut selama 8 detik.',8,'mengecil'),
+(33,11,1,'Tarik napas','Tarik napas dalam hingga perut mengembang selama 5 detik.',5,'membesar'),
+(34,11,2,'Tahan napas','Tahan napas sebentar selama 2 detik.',2,'diam'),
+(35,11,3,'Hembuskan','Hembuskan perlahan hingga perut mengempis selama 5 detik.',5,'mengecil');
 /*!40000 ALTER TABLE `tahapan_timer` ENABLE KEYS */;
 UNLOCK TABLES;
 

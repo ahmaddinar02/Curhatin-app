@@ -490,6 +490,13 @@ class ApiService {
     return http.delete(url, headers: _headers);
   }
 
+  static Future<http.Response> _httpPatch(Uri url, {Object? body}) {
+    if (testClient != null) {
+      return testClient!.patch(url, headers: _headers, body: body);
+    }
+    return http.patch(url, headers: _headers, body: body);
+  }
+
   /// Ambil maksimal 10 riwayat sesi chat terakhir milik user aktif
   static Future<Map<String, dynamic>> getChatSessions({int limit = 10}) async {
     try {
@@ -638,6 +645,164 @@ class ApiService {
           'forbidden': true,
           'message': data['message'] ??
               'Akses ditolak. Fitur chatbot hanya tersedia untuk akun role user.',
+        };
+      }
+    } catch (_) {}
+    return {'success': false, 'forbidden': false};
+  }
+
+  // ── POJOK RELAKSASI ───────────────────────────────────────────
+
+  static Uri _buildRelaxationUri(String path, [Map<String, String>? query]) {
+    final userId = currentUser?['id'] ?? currentUser?['id_user'];
+    final params = <String, String>{
+      if (query != null) ...query,
+      if (userId != null) 'user_id': '$userId',
+    };
+    final base = Uri.parse('$baseUrl$path');
+    return params.isEmpty ? base : base.replace(queryParameters: params);
+  }
+
+  static Future<Map<String, dynamic>> _getRelaxationJson(
+    String path, {
+    Map<String, String>? query,
+  }) async {
+    try {
+      final url = _buildRelaxationUri(path, query);
+      final response = await _httpGet(url).timeout(const Duration(seconds: 6));
+      final data = jsonDecode(response.body);
+
+      if (response.statusCode == 200 && data is Map<String, dynamic>) {
+        return {'success': true, 'forbidden': false, ...data};
+      }
+      if (response.statusCode == 403 && data is Map<String, dynamic>) {
+        return {
+          'success': false,
+          'forbidden': true,
+          'message': data['message'] ??
+              'Akses ditolak. Fitur Pojok Relaksasi hanya tersedia untuk akun role user.',
+        };
+      }
+    } catch (_) {}
+    return {'success': false, 'forbidden': false};
+  }
+
+  /// Ringkasan 5 fitur Pojok Relaksasi dan statistik penggunaan user aktif.
+  static Future<Map<String, dynamic>> getRelaxationOverview() =>
+      _getRelaxationJson('/relaxation/overview');
+
+  /// 1. Ambil daftar materi & pengaturan fitur Meditasi.
+  static Future<Map<String, dynamic>> getRelaxationMeditation() =>
+      _getRelaxationJson('/relaxation/meditation');
+
+  /// 2. Ambil daftar latihan fitur Pernapasan beserta streak user.
+  static Future<Map<String, dynamic>> getRelaxationBreathing() =>
+      _getRelaxationJson('/relaxation/breathing');
+
+  /// 3. Ambil daftar lagu Musik Relaksasi (opsional filter kategori).
+  static Future<Map<String, dynamic>> getRelaxationMusic({String? kategori}) =>
+      _getRelaxationJson(
+        '/relaxation/music',
+        query: kategori != null && kategori != 'Semua'
+            ? {'kategori': kategori}
+            : null,
+      );
+
+  /// 4. Ambil daftar artikel Ruang Pustaka (opsional filter kategori).
+  static Future<Map<String, dynamic>> getRelaxationLibrary({String? kategori}) =>
+      _getRelaxationJson(
+        '/relaxation/library',
+        query: kategori != null && kategori != 'Semua'
+            ? {'kategori': kategori}
+            : null,
+      );
+
+  /// 5. Ambil daftar audio Ruang Cerita.
+  static Future<Map<String, dynamic>> getRelaxationStories() =>
+      _getRelaxationJson('/relaxation/stories');
+
+  /// Toggle like/favorit pada materi relaksasi.
+  static Future<Map<String, dynamic>> toggleRelaxationLike(String materiId) async {
+    try {
+      final userId = currentUser?['id'] ?? currentUser?['id_user'];
+      final url = _buildRelaxationUri('/relaxation/materials/$materiId/like');
+      final response = await _httpPost(
+        url,
+        body: jsonEncode({'user_id': ?userId}),
+      ).timeout(const Duration(seconds: 6));
+      final data = jsonDecode(response.body);
+      if (response.statusCode == 200 && data is Map<String, dynamic>) {
+        return {'success': true, 'forbidden': false, 'data': data['data']};
+      }
+      if (response.statusCode == 403 && data is Map<String, dynamic>) {
+        return {
+          'success': false,
+          'forbidden': true,
+          'message': data['message'] ?? 'Akses ditolak.',
+        };
+      }
+    } catch (_) {}
+    return {'success': false, 'forbidden': false};
+  }
+
+  /// Catat mulai atau selesai sesi relaksasi ke tabel penggunaan_relaksasi.
+  static Future<Map<String, dynamic>> startRelaxationSession({
+    int? materiId,
+    required String fitur,
+    int durationSeconds = 0,
+    String status = 'berlangsung',
+  }) async {
+    try {
+      final userId = currentUser?['id'] ?? currentUser?['id_user'];
+      final url = _buildRelaxationUri('/relaxation/sessions');
+      final response = await _httpPost(
+        url,
+        body: jsonEncode({
+          'id_materi': ?materiId,
+          'fitur': fitur,
+          'durasi_penggunaan': durationSeconds,
+          'status': status,
+          'user_id': ?userId,
+        }),
+      ).timeout(const Duration(seconds: 6));
+      final data = jsonDecode(response.body);
+      if ((response.statusCode == 200 || response.statusCode == 201) &&
+          data is Map<String, dynamic>) {
+        return {
+          'success': true,
+          'forbidden': false,
+          'streak': data['streak'],
+          'data': data['data'],
+        };
+      }
+    } catch (_) {}
+    return {'success': false, 'forbidden': false};
+  }
+
+  /// Perbarui sesi relaksasi yang sedang berlangsung (selesai / dibatalkan).
+  static Future<Map<String, dynamic>> updateRelaxationSession(
+    String sessionId, {
+    int? durationSeconds,
+    String? status,
+  }) async {
+    try {
+      final userId = currentUser?['id'] ?? currentUser?['id_user'];
+      final url = _buildRelaxationUri('/relaxation/sessions/$sessionId');
+      final response = await _httpPatch(
+        url,
+        body: jsonEncode({
+          'durasi_penggunaan': ?durationSeconds,
+          'status': ?status,
+          'user_id': ?userId,
+        }),
+      ).timeout(const Duration(seconds: 6));
+      final data = jsonDecode(response.body);
+      if (response.statusCode == 200 && data is Map<String, dynamic>) {
+        return {
+          'success': true,
+          'forbidden': false,
+          'streak': data['streak'],
+          'data': data['data'],
         };
       }
     } catch (_) {}
