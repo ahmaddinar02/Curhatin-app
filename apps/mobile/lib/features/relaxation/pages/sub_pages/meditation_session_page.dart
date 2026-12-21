@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import '../../../../services/api_service.dart';
 import '../../theme/relaxation_theme.dart';
 import 'meditation_complete_page.dart';
 
@@ -9,12 +10,18 @@ class MeditationSessionPage extends StatefulWidget {
   final int durationMinutes;
   final Duration tickDuration;
   final int? overrideTotalSeconds;
+  final int? materialId;
+  final String sessionTitle;
+  final List<String> ambientSounds;
 
   const MeditationSessionPage({
     super.key,
     this.durationMinutes = 10,
     this.tickDuration = const Duration(seconds: 1),
     this.overrideTotalSeconds,
+    this.materialId,
+    this.sessionTitle = 'Lepaskan Cemas & Stres',
+    this.ambientSounds = const ['Suara Alam', 'Hujan Tenang', 'Angin Hutan'],
   });
 
   @override
@@ -24,16 +31,17 @@ class MeditationSessionPage extends StatefulWidget {
 class _MeditationSessionPageState extends State<MeditationSessionPage>
     with SingleTickerProviderStateMixin {
   static const Color _navyDeep = Color(0xFF002677);
-  static const List<String> _ambientSounds = [
-    'Suara Alam',
-    'Hujan Tenang',
-    'Angin Hutan',
-  ];
+
+  List<String> get _ambientSounds => widget.ambientSounds.isNotEmpty
+      ? widget.ambientSounds
+      : const ['Suara Alam', 'Hujan Tenang', 'Angin Hutan'];
 
   late final int _totalSeconds;
   int _elapsedSeconds = 0;
   bool _isPlaying = true;
   int _selectedSoundIndex = 0;
+  String? _activeUsageSessionId;
+  bool _didComplete = false;
 
   Timer? _timer;
   late AnimationController _pulseController;
@@ -54,12 +62,33 @@ class _MeditationSessionPageState extends State<MeditationSessionPage>
     );
 
     _startTimer();
+    _startBackendUsageSession();
+  }
+
+  Future<void> _startBackendUsageSession() async {
+    if (!ApiService.isUserRole) return;
+    final res = await ApiService.startRelaxationSession(
+      materiId: widget.materialId,
+      fitur: 'meditasi',
+    );
+    if (!mounted || res['success'] != true) return;
+    final data = res['data'];
+    if (data is Map<String, dynamic>) {
+      _activeUsageSessionId = data['id']?.toString();
+    }
   }
 
   @override
   void dispose() {
     _timer?.cancel();
     _pulseController.dispose();
+    if (!_didComplete && _activeUsageSessionId != null && ApiService.isUserRole) {
+      ApiService.updateRelaxationSession(
+        _activeUsageSessionId!,
+        durationSeconds: _elapsedSeconds,
+        status: 'dibatalkan',
+      );
+    }
     super.dispose();
   }
 
@@ -101,12 +130,31 @@ class _MeditationSessionPageState extends State<MeditationSessionPage>
   }
 
   void _completeSession(int finalElapsed) {
+    _didComplete = true;
     _timer?.cancel();
     _pulseController.stop();
+    final safeElapsed = finalElapsed.clamp(0, _totalSeconds);
     setState(() {
-      _elapsedSeconds = finalElapsed.clamp(0, _totalSeconds);
+      _elapsedSeconds = safeElapsed;
       _isPlaying = false;
     });
+
+    if (ApiService.isUserRole) {
+      if (_activeUsageSessionId != null) {
+        ApiService.updateRelaxationSession(
+          _activeUsageSessionId!,
+          durationSeconds: safeElapsed,
+          status: 'selesai',
+        );
+      } else {
+        ApiService.startRelaxationSession(
+          materiId: widget.materialId,
+          fitur: 'meditasi',
+          durationSeconds: safeElapsed,
+          status: 'selesai',
+        );
+      }
+    }
 
     if (!mounted) return;
     Navigator.of(context).pushReplacement(
@@ -232,10 +280,10 @@ class _MeditationSessionPageState extends State<MeditationSessionPage>
                           const SizedBox(height: 24),
                           Column(
                             children: [
-                              const Text(
-                                'Lepaskan Cemas & Stres',
+                              Text(
+                                widget.sessionTitle,
                                 textAlign: TextAlign.center,
-                                style: TextStyle(
+                                style: const TextStyle(
                                   fontFamily: 'Poppins',
                                   fontSize: 22,
                                   fontWeight: FontWeight.w800,

@@ -1,6 +1,8 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import '../../../../services/api_service.dart';
+import '../../models/relaxation_content_model.dart';
 import '../../theme/relaxation_theme.dart';
 import 'breathing_complete_page.dart';
 
@@ -23,20 +25,23 @@ class BreathingPage extends StatefulWidget {
 
 class _BreathingPageState extends State<BreathingPage>
     with SingleTickerProviderStateMixin {
-  static const int _inhaleSeconds = 4;
-  static const int _holdSeconds = 4;
-  static const int _exhaleSeconds = 4;
-  static const List<int> _durationOptions = [1, 3, 5];
+  int _inhaleSeconds = 4;
+  int _holdSeconds = 4;
+  int _exhaleSeconds = 4;
+  List<int> _durationOptions = const [1, 3, 5];
   static const Color _navyDeep = Color(0xFF002677);
 
   int _selectedMinutes = 1;
   bool _useOverrideSeconds = false;
   _BreathPhase _phase = _BreathPhase.idle;
   bool _isRunning = false;
-  int _phaseSecondsLeft = _inhaleSeconds;
+  int _phaseSecondsLeft = 4;
   int _sessionSecondsRemaining = 60;
   int _elapsedSeconds = 0;
   int _completedCycles = 0;
+  int _streakDays = 4;
+  int? _materialId;
+  String? _activeUsageSessionId;
 
   Timer? _timer;
   late AnimationController _animController;
@@ -58,12 +63,59 @@ class _BreathingPageState extends State<BreathingPage>
     _scaleAnim = Tween<double>(begin: 0.90, end: 1.08).animate(
       CurvedAnimation(parent: _animController, curve: Curves.easeInOut),
     );
+    _fetchBreathingData();
+  }
+
+  Future<void> _fetchBreathingData() async {
+    if (!ApiService.isUserRole) return;
+    final res = await ApiService.getRelaxationBreathing();
+    if (!mounted || res['success'] != true) return;
+
+    setState(() {
+      final serverStreak = int.tryParse((res['streak'] ?? '').toString());
+      if (serverStreak != null && serverStreak > 0) {
+        _streakDays = serverStreak;
+      }
+
+      final rawDurations = res['duration_options'];
+      if (rawDurations is List && rawDurations.isNotEmpty) {
+        final parsed = rawDurations
+            .map((e) => int.tryParse(e.toString()))
+            .whereType<int>()
+            .toList();
+        if (parsed.isNotEmpty) {
+          _durationOptions = parsed;
+        }
+      }
+
+      final rawExercises = res['data'];
+      if (rawExercises is List && rawExercises.isNotEmpty) {
+        final firstMap = rawExercises.whereType<Map<String, dynamic>>().firstOrNull;
+        if (firstMap != null) {
+          final ex = BreathingExercise.fromJson(firstMap);
+          _materialId = int.tryParse(ex.id);
+          if (!_isRunning) {
+            _inhaleSeconds = ex.inhaleSeconds;
+            _holdSeconds = ex.holdSeconds;
+            _exhaleSeconds = ex.exhaleSeconds;
+            _phaseSecondsLeft = _inhaleSeconds;
+          }
+        }
+      }
+    });
   }
 
   @override
   void dispose() {
     _timer?.cancel();
     _animController.dispose();
+    if (_isRunning && _activeUsageSessionId != null && ApiService.isUserRole) {
+      ApiService.updateRelaxationSession(
+        _activeUsageSessionId!,
+        durationSeconds: _elapsedSeconds,
+        status: 'dibatalkan',
+      );
+    }
     super.dispose();
   }
 
@@ -88,10 +140,25 @@ class _BreathingPageState extends State<BreathingPage>
     _animController.duration = widget.tickDuration * _inhaleSeconds;
     _animController.forward(from: 0);
 
+    _startBackendSession();
+
     _timer = Timer.periodic(widget.tickDuration, (_) {
       if (!mounted) return;
       _onTick();
     });
+  }
+
+  Future<void> _startBackendSession() async {
+    if (!ApiService.isUserRole) return;
+    final res = await ApiService.startRelaxationSession(
+      materiId: _materialId,
+      fitur: 'pernapasan',
+    );
+    if (!mounted || res['success'] != true) return;
+    final data = res['data'];
+    if (data is Map<String, dynamic>) {
+      _activeUsageSessionId = data['id']?.toString();
+    }
   }
 
   void _onTick() {
@@ -147,6 +214,9 @@ class _BreathingPageState extends State<BreathingPage>
     _timer?.cancel();
     _animController.stop();
     final safeCycles = finalCycles == 0 ? 1 : finalCycles;
+    final usageId = _activeUsageSessionId;
+    _activeUsageSessionId = null;
+
     setState(() {
       _elapsedSeconds = finalElapsed;
       _sessionSecondsRemaining = 0;
@@ -155,13 +225,30 @@ class _BreathingPageState extends State<BreathingPage>
       _isRunning = false;
     });
 
+    if (ApiService.isUserRole) {
+      if (usageId != null) {
+        ApiService.updateRelaxationSession(
+          usageId,
+          durationSeconds: finalElapsed,
+          status: 'selesai',
+        );
+      } else {
+        ApiService.startRelaxationSession(
+          materiId: _materialId,
+          fitur: 'pernapasan',
+          durationSeconds: finalElapsed,
+          status: 'selesai',
+        );
+      }
+    }
+
     if (!mounted) return;
     Navigator.of(context).pushReplacement(
       MaterialPageRoute(
         builder: (_) => BreathingCompletePage(
           elapsedSeconds: finalElapsed,
           completedCycles: safeCycles,
-          streakDays: 4,
+          streakDays: _streakDays,
         ),
       ),
     );
@@ -171,6 +258,16 @@ class _BreathingPageState extends State<BreathingPage>
     _timer?.cancel();
     _animController.stop();
     _animController.reset();
+    final usageId = _activeUsageSessionId;
+    final elapsed = _elapsedSeconds;
+    _activeUsageSessionId = null;
+    if (usageId != null && ApiService.isUserRole) {
+      ApiService.updateRelaxationSession(
+        usageId,
+        durationSeconds: elapsed,
+        status: 'dibatalkan',
+      );
+    }
     setState(() {
       _isRunning = false;
       _phase = _BreathPhase.idle;

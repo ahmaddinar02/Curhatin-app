@@ -1,12 +1,12 @@
 {
-    "name": "admin_web",
-    "short_name": "admin_web",
+    "name": "Curhatin Admin",
+    "short_name": "Curhatin Admin",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
-    "orientation": "portrait-primary",
+    "background_color": "#0B256B",
+    "theme_color": "#2B6FDE",
+    "description": "Curhatin Admin Web Dashboard",
+    "orientation": "landscape-primary",
     "prefer_related_applications": false,
     "icons": [
         {

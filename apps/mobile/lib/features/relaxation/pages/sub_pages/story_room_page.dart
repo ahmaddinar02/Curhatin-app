@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import '../../../../services/api_service.dart';
 import '../../data/dummy_relaxation_data.dart';
 import '../../models/relaxation_content_model.dart';
 import '../../theme/relaxation_theme.dart';
@@ -17,9 +18,48 @@ class _StoryRoomPageState extends State<StoryRoomPage> {
   static const Color _navyDeep = Color(0xFF002677);
   static const Color _miniPlayerNavy = Color(0xFF00216B);
 
-  final List<RelaxationAudioStory> _stories = DummyRelaxationData.audioStories;
+  List<RelaxationAudioStory> _stories = DummyRelaxationData.audioStories;
   int _selectedStoryIndex = 0;
   bool _isPlaying = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _fetchStoriesFromBackend();
+  }
+
+  Future<void> _fetchStoriesFromBackend() async {
+    if (!ApiService.isUserRole) return;
+    final res = await ApiService.getRelaxationStories();
+    if (!mounted || res['success'] != true) return;
+
+    final rawList = res['data'];
+    if (rawList is! List || rawList.isEmpty) return;
+
+    final loaded = rawList
+        .whereType<Map<String, dynamic>>()
+        .map(RelaxationAudioStory.fromJson)
+        .toList();
+    if (loaded.isEmpty) return;
+
+    setState(() {
+      _stories = loaded;
+      if (_selectedStoryIndex >= _stories.length) {
+        _selectedStoryIndex = 0;
+      }
+    });
+  }
+
+  void _recordStoryPlay(RelaxationAudioStory story) {
+    final materiId = int.tryParse(story.id);
+    if (materiId == null || !ApiService.isUserRole) return;
+    ApiService.startRelaxationSession(
+      materiId: materiId,
+      fitur: 'cerita',
+      durationSeconds: story.durationSeconds > 0 ? story.durationSeconds : 300,
+      status: 'selesai',
+    );
+  }
 
   void _onSelectStory(int index) {
     setState(() {
@@ -30,6 +70,9 @@ class _StoryRoomPageState extends State<StoryRoomPage> {
         _isPlaying = true;
       }
     });
+    if (_isPlaying && index >= 0 && index < _stories.length) {
+      _recordStoryPlay(_stories[index]);
+    }
   }
 
   void _togglePlayPause() {
@@ -43,6 +86,7 @@ class _StoryRoomPageState extends State<StoryRoomPage> {
       _selectedStoryIndex = (_selectedStoryIndex + 1) % _stories.length;
       _isPlaying = true;
     });
+    _recordStoryPlay(_stories[_selectedStoryIndex]);
   }
 
   void _showStoryOptions(RelaxationAudioStory story, int index) {

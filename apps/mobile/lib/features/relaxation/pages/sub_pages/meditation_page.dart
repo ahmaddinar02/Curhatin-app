@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import '../../../../services/api_service.dart';
 import '../../theme/relaxation_theme.dart';
 import 'breathing_page.dart';
 import 'meditation_session_page.dart';
@@ -24,9 +25,66 @@ class MeditationPage extends StatefulWidget {
 
 class _MeditationPageState extends State<MeditationPage> {
   static const Color _navyDeep = Color(0xFF002677);
-  static const List<int> _durationOptions = [3, 5, 10];
+  List<int> _durationOptions = const [3, 5, 10];
+  List<String> _ambientSounds = const [
+    'Suara Alam',
+    'Hujan Tenang',
+    'Angin Hutan',
+  ];
+  int? _primaryMaterialId;
+  String _sessionTitle = 'Lepaskan Cemas & Stres';
 
   int _selectedMinutes = 10;
+
+  @override
+  void initState() {
+    super.initState();
+    _fetchMeditationData();
+  }
+
+  Future<void> _fetchMeditationData() async {
+    if (!ApiService.isUserRole) return;
+    final res = await ApiService.getRelaxationMeditation();
+    if (!mounted || res['success'] != true) return;
+
+    final rawDurations = res['duration_options'];
+    final rawSounds = res['ambient_sounds'];
+    final rawMaterials = res['data'];
+
+    setState(() {
+      if (rawDurations is List && rawDurations.isNotEmpty) {
+        final parsed = rawDurations
+            .map((e) => int.tryParse(e.toString()))
+            .whereType<int>()
+            .toList();
+        if (parsed.isNotEmpty) {
+          _durationOptions = parsed;
+          if (!_durationOptions.contains(_selectedMinutes)) {
+            _selectedMinutes = _durationOptions.last;
+          }
+        }
+      }
+      if (rawSounds is List && rawSounds.isNotEmpty) {
+        _ambientSounds = rawSounds.map((e) => e.toString()).toList();
+      }
+      if (rawMaterials is List && rawMaterials.isNotEmpty) {
+        final list = rawMaterials.whereType<Map<String, dynamic>>().toList();
+        if (list.isNotEmpty) {
+          final preferred = list.firstWhere(
+            (m) => (m['judul'] ?? '').toString().contains('Lepaskan Cemas'),
+            orElse: () => list.first,
+          );
+          _primaryMaterialId = int.tryParse(
+            (preferred['id_materi'] ?? preferred['id'] ?? '').toString(),
+          );
+          final title = (preferred['title'] ?? preferred['judul'] ?? '').toString().trim();
+          if (title.isNotEmpty) {
+            _sessionTitle = title;
+          }
+        }
+      }
+    });
+  }
 
   void _startMeditationSession() {
     Navigator.of(context).push(
@@ -35,6 +93,9 @@ class _MeditationPageState extends State<MeditationPage> {
           durationMinutes: _selectedMinutes,
           tickDuration: widget.sessionTickDuration,
           overrideTotalSeconds: widget.overrideSessionSeconds,
+          materialId: _primaryMaterialId,
+          sessionTitle: _sessionTitle,
+          ambientSounds: _ambientSounds,
         ),
       ),
     );

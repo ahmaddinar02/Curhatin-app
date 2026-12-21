@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import '../../../../services/api_service.dart';
 import '../../data/dummy_relaxation_data.dart';
 import '../../models/relaxation_content_model.dart';
 import '../../theme/relaxation_theme.dart';
@@ -16,12 +17,62 @@ class MusicRelaxationPage extends StatefulWidget {
 class _MusicRelaxationPageState extends State<MusicRelaxationPage> {
   static const Color _navyDeep = Color(0xFF002677);
   static const Color _miniPlayerNavy = Color(0xFF00216B);
-  static const List<String> _genres = ['Semua', 'Semangat', 'Tenang', 'Pop'];
+  List<String> _genres = ['Semua', 'Semangat', 'Tenang', 'Pop'];
 
-  final List<RelaxationMusicTrack> _tracks = DummyRelaxationData.musicTracks;
+  List<RelaxationMusicTrack> _tracks = DummyRelaxationData.musicTracks;
   String _selectedGenre = 'Semua';
   int _selectedTrackIndex = 0;
   bool _isPlaying = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _fetchMusicFromBackend();
+  }
+
+  Future<void> _fetchMusicFromBackend() async {
+    if (!ApiService.isUserRole) return;
+    final res = await ApiService.getRelaxationMusic();
+    if (!mounted || res['success'] != true) return;
+
+    final rawList = res['data'];
+    if (rawList is! List || rawList.isEmpty) return;
+
+    final loaded = rawList
+        .whereType<Map<String, dynamic>>()
+        .map(RelaxationMusicTrack.fromJson)
+        .toList();
+    if (loaded.isEmpty) return;
+
+    final nextGenres = <String>['Semua'];
+    for (final track in loaded) {
+      if (track.category.isNotEmpty && !nextGenres.contains(track.category)) {
+        nextGenres.add(track.category);
+      }
+    }
+
+    setState(() {
+      _tracks = loaded;
+      _genres = nextGenres;
+      if (!_genres.contains(_selectedGenre)) {
+        _selectedGenre = 'Semua';
+      }
+      if (_selectedTrackIndex >= _tracks.length) {
+        _selectedTrackIndex = 0;
+      }
+    });
+  }
+
+  void _recordTrackPlay(RelaxationMusicTrack track) {
+    final materiId = int.tryParse(track.id);
+    if (materiId == null || !ApiService.isUserRole) return;
+    ApiService.startRelaxationSession(
+      materiId: materiId,
+      fitur: 'musik',
+      durationSeconds: track.durationSeconds > 0 ? track.durationSeconds : 180,
+      status: 'selesai',
+    );
+  }
 
   List<int> get _filteredTrackIndices {
     if (_selectedGenre == 'Semua') {
@@ -42,6 +93,9 @@ class _MusicRelaxationPageState extends State<MusicRelaxationPage> {
         _isPlaying = true;
       }
     });
+    if (_isPlaying && index >= 0 && index < _tracks.length) {
+      _recordTrackPlay(_tracks[index]);
+    }
   }
 
   void _togglePlayPause() {
@@ -65,6 +119,7 @@ class _MusicRelaxationPageState extends State<MusicRelaxationPage> {
       }
       _isPlaying = true;
     });
+    _recordTrackPlay(_tracks[_selectedTrackIndex]);
   }
 
   void _showTrackOptions(RelaxationMusicTrack track, int index) {

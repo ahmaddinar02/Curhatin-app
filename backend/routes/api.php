@@ -6,6 +6,7 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\ChatbotController;
 use App\Http\Controllers\ForumController;
 use App\Http\Controllers\JournalController;
+use App\Http\Controllers\RelaxationController;
 
 /*
 |--------------------------------------------------------------------------
@@ -42,6 +43,23 @@ Route::prefix('chatbot')->middleware('role.user')->group(function () {
     Route::get('/sessions/{id}/messages', [ChatbotController::class, 'messages']);
     Route::post('/messages', [ChatbotController::class, 'sendMessage']);
     Route::delete('/sessions/{id}', [ChatbotController::class, 'destroy']);
+});
+
+// === POJOK RELAKSASI ROUTES (Hanya untuk akun aktif dengan role 'user') ===
+Route::prefix('relaxation')->middleware('role.user')->group(function () {
+    Route::get('/overview', [RelaxationController::class, 'overview']);
+    Route::get('/materials', [RelaxationController::class, 'index']);
+    Route::get('/meditation', [RelaxationController::class, 'meditation']);
+    Route::get('/breathing', [RelaxationController::class, 'breathing']);
+    Route::get('/music', [RelaxationController::class, 'music']);
+    Route::get('/library', [RelaxationController::class, 'library']);
+    Route::get('/stories', [RelaxationController::class, 'stories']);
+    Route::get('/materials/{id}', [RelaxationController::class, 'show']);
+    Route::post('/materials/{id}/like', [RelaxationController::class, 'toggleLike']);
+    Route::get('/sessions', [RelaxationController::class, 'sessions']);
+    Route::post('/sessions', [RelaxationController::class, 'startOrLogSession']);
+    Route::patch('/sessions/{id}', [RelaxationController::class, 'updateSession']);
+    Route::put('/sessions/{id}', [RelaxationController::class, 'updateSession']);
 });
 
 // === PROTECTED ROUTES (Sanctum) ===

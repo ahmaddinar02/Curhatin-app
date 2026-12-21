@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import '../../../../services/api_service.dart';
 import '../../data/dummy_relaxation_data.dart';
 import '../../models/relaxation_content_model.dart';
 import '../../theme/relaxation_theme.dart';
@@ -18,7 +19,7 @@ class StoryReadingPage extends StatefulWidget {
 }
 
 class _StoryReadingPageState extends State<StoryReadingPage> {
-  static const List<String> _categories = [
+  List<String> _categories = [
     'Semua',
     'Kesehatan Mental',
     'Mindfulness',
@@ -26,10 +27,47 @@ class _StoryReadingPageState extends State<StoryReadingPage> {
   ];
 
   String _selectedCategory = 'Semua';
+  List<RelaxationStory>? _remoteReadings;
+
+  @override
+  void initState() {
+    super.initState();
+    _fetchLibraryFromBackend();
+  }
+
+  Future<void> _fetchLibraryFromBackend() async {
+    if (widget.isStory || !ApiService.isUserRole) return;
+    final res = await ApiService.getRelaxationLibrary();
+    if (!mounted || res['success'] != true) return;
+
+    final rawList = res['data'];
+    if (rawList is! List || rawList.isEmpty) return;
+
+    final loaded = rawList
+        .whereType<Map<String, dynamic>>()
+        .map(RelaxationStory.fromJson)
+        .toList();
+    if (loaded.isEmpty) return;
+
+    final nextCategories = <String>['Semua'];
+    for (final item in loaded) {
+      if (item.category.isNotEmpty && !nextCategories.contains(item.category)) {
+        nextCategories.add(item.category);
+      }
+    }
+
+    setState(() {
+      _remoteReadings = loaded;
+      _categories = nextCategories;
+      if (!_categories.contains(_selectedCategory)) {
+        _selectedCategory = 'Semua';
+      }
+    });
+  }
 
   List<RelaxationStory> get _allItems => widget.isStory
       ? DummyRelaxationData.stories
-      : DummyRelaxationData.readings;
+      : (_remoteReadings ?? DummyRelaxationData.readings);
 
   List<RelaxationStory> get _filteredItems {
     final items = _allItems;
@@ -40,6 +78,16 @@ class _StoryReadingPageState extends State<StoryReadingPage> {
   }
 
   void _openArticle(RelaxationStory story) {
+    final materiId = int.tryParse(story.id);
+    if (materiId != null && !widget.isStory && ApiService.isUserRole) {
+      ApiService.startRelaxationSession(
+        materiId: materiId,
+        fitur: 'pustaka',
+        durationSeconds: (story.readingMinutes > 0 ? story.readingMinutes : 3) * 60,
+        status: 'selesai',
+      );
+    }
+
     final headerTitle = widget.isStory ? 'Ruang Cerita' : 'Ruang Pustaka';
     Navigator.of(context).push(
       MaterialPageRoute(
