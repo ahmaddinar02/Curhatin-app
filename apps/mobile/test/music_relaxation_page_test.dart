@@ -1,3 +1,4 @@
+import 'package:curhatin/features/relaxation/data/dummy_relaxation_data.dart';
 import 'package:curhatin/features/relaxation/pages/sub_pages/music_relaxation_page.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -304,6 +305,40 @@ void main() {
         find.descendant(of: trackList, matching: find.text('Faint')),
         findsOneWidget,
       );
+    },
+  );
+
+  testWidgets(
+    'Lagu Hati-Hati di Jalan memiliki file audio MP3 dan dapat diputar dari MusicRelaxationPage',
+    (WidgetTester tester) async {
+      final hatiHati = DummyRelaxationData.musicTracks.firstWhere(
+        (t) => t.title == 'Hati-Hati di Jalan',
+      );
+      expect(
+        hatiHati.fileAudio,
+        'assets/audio/hati_hati_di_jalan.mp3',
+      );
+
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: MusicRelaxationPage(),
+        ),
+      );
+
+      final trackCard = find.text('Hati-Hati di Jalan');
+      await tester.ensureVisible(trackCard);
+      await tester.pumpAndSettle();
+      expect(find.text('Audio MP3'), findsOneWidget);
+
+      await tester.tap(trackCard);
+      await tester.pump();
+
+      final miniPlayer = find.byKey(const Key('music_mini_player'));
+      expect(
+        find.descendant(of: miniPlayer, matching: find.text('Hati-Hati di Jalan')),
+        findsOneWidget,
+      );
+      expect(find.byType(SnackBar), findsNothing);
     },
   );
 }

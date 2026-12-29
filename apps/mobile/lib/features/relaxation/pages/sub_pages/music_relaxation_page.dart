@@ -1,5 +1,7 @@
+import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../../../../services/api_service.dart';
 import '../../data/dummy_relaxation_data.dart';
 import '../../models/relaxation_content_model.dart';
@@ -23,11 +25,21 @@ class _MusicRelaxationPageState extends State<MusicRelaxationPage> {
   String _selectedGenre = 'Semua';
   int _selectedTrackIndex = 0;
   bool _isPlaying = true;
+  AudioPlayer? _audioPlayer;
+  String? _loadedAudioTrackId;
 
   @override
   void initState() {
     super.initState();
     _fetchMusicFromBackend();
+  }
+
+  @override
+  void dispose() {
+    try {
+      _audioPlayer?.dispose();
+    } catch (_) {}
+    super.dispose();
   }
 
   Future<void> _fetchMusicFromBackend() async {
@@ -64,6 +76,79 @@ class _MusicRelaxationPageState extends State<MusicRelaxationPage> {
     });
   }
 
+  bool _hasExternalLink(RelaxationMusicTrack track) {
+    final raw = track.fileAudio?.trim() ?? '';
+    return raw.startsWith('http://') || raw.startsWith('https://');
+  }
+
+  bool _hasLocalAudio(RelaxationMusicTrack track) {
+    final raw = track.fileAudio?.trim() ?? '';
+    return raw.startsWith('assets/') || raw.startsWith('audio/');
+  }
+
+  String _backendOrigin() {
+    final api = ApiService.baseUrl;
+    return api.endsWith('/api') ? api.substring(0, api.length - 4) : api;
+  }
+
+  Future<void> _syncAudioPlayback(RelaxationMusicTrack track) async {
+    final raw = track.fileAudio?.trim() ?? '';
+    final isHttp = raw.startsWith('http://') || raw.startsWith('https://');
+    final isYouTube = raw.contains('youtu.be/') || raw.contains('youtube.com/');
+
+    if (isHttp && isYouTube) {
+      if (_isPlaying) {
+        await _launchTrackUrlIfAny(track);
+      }
+      return;
+    }
+
+    if (!_isPlaying) {
+      try {
+        await _audioPlayer?.pause();
+      } catch (_) {}
+      return;
+    }
+
+    Source? source;
+    if (raw.startsWith('assets/')) {
+      source = AssetSource(raw.substring('assets/'.length));
+    } else if (raw.startsWith('audio/')) {
+      source = UrlSource('${_backendOrigin()}/$raw');
+    } else if (isHttp) {
+      source = UrlSource(raw);
+    }
+
+    if (source == null) {
+      try {
+        await _audioPlayer?.stop();
+        _loadedAudioTrackId = null;
+      } catch (_) {}
+      return;
+    }
+
+    try {
+      _audioPlayer ??= AudioPlayer();
+      if (_loadedAudioTrackId == track.id) {
+        await _audioPlayer!.resume();
+      } else {
+        await _audioPlayer!.stop();
+        await _audioPlayer!.play(source);
+        _loadedAudioTrackId = track.id;
+      }
+    } catch (_) {}
+  }
+
+  Future<void> _launchTrackUrlIfAny(RelaxationMusicTrack track) async {
+    final raw = track.fileAudio?.trim() ?? '';
+    if (!raw.startsWith('http://') && !raw.startsWith('https://')) return;
+    final uri = Uri.tryParse(raw);
+    if (uri == null) return;
+    try {
+      await launchUrl(uri, mode: LaunchMode.externalApplication);
+    } catch (_) {}
+  }
+
   void _recordTrackPlay(RelaxationMusicTrack track) {
     final materiId = int.tryParse(track.id);
     if (materiId == null || !ApiService.isUserRole) return;
@@ -94,8 +179,12 @@ class _MusicRelaxationPageState extends State<MusicRelaxationPage> {
         _isPlaying = true;
       }
     });
-    if (_isPlaying && index >= 0 && index < _tracks.length) {
-      _recordTrackPlay(_tracks[index]);
+    if (index >= 0 && index < _tracks.length) {
+      final track = _tracks[index];
+      if (_isPlaying) {
+        _recordTrackPlay(track);
+      }
+      _syncAudioPlayback(track);
     }
   }
 
@@ -103,6 +192,9 @@ class _MusicRelaxationPageState extends State<MusicRelaxationPage> {
     setState(() {
       _isPlaying = !_isPlaying;
     });
+    if (_selectedTrackIndex >= 0 && _selectedTrackIndex < _tracks.length) {
+      _syncAudioPlayback(_tracks[_selectedTrackIndex]);
+    }
   }
 
   void _playNextTrack() {
@@ -120,7 +212,9 @@ class _MusicRelaxationPageState extends State<MusicRelaxationPage> {
       }
       _isPlaying = true;
     });
-    _recordTrackPlay(_tracks[_selectedTrackIndex]);
+    final track = _tracks[_selectedTrackIndex];
+    _recordTrackPlay(track);
+    _syncAudioPlayback(track);
   }
 
   void _showTrackOptions(RelaxationMusicTrack track, int index) {
@@ -134,9 +228,10 @@ class _MusicRelaxationPageState extends State<MusicRelaxationPage> {
       builder: (sheetContext) {
         return SafeArea(
           top: false,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 14, 20, 20),
-            child: Column(
+          child: SingleChildScrollView(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 14, 20, 20),
+              child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -218,6 +313,27 @@ class _MusicRelaxationPageState extends State<MusicRelaxationPage> {
                     _playNextTrack();
                   },
                 ),
+                if (_hasExternalLink(track))
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: const Icon(
+                      Icons.open_in_new_rounded,
+                      color: _navyDeep,
+                    ),
+                    title: const Text(
+                      'Putar di YouTube',
+                      style: TextStyle(
+                        fontFamily: 'Poppins',
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                        color: RelaxationColors.textPrimary,
+                      ),
+                    ),
+                    onTap: () {
+                      Navigator.of(sheetContext).pop();
+                      _launchTrackUrlIfAny(track);
+                    },
+                  ),
                 ListTile(
                   contentPadding: EdgeInsets.zero,
                   leading: const Icon(
@@ -238,6 +354,7 @@ class _MusicRelaxationPageState extends State<MusicRelaxationPage> {
               ],
             ),
           ),
+        ),
         );
       },
     );
@@ -506,7 +623,77 @@ class _MusicRelaxationPageState extends State<MusicRelaxationPage> {
                     ),
                   ),
                   const SizedBox(height: 5),
-                  _buildCategoryChip(track.category),
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      _buildCategoryChip(track.category),
+                      if (_hasLocalAudio(track)) ...[
+                        const SizedBox(width: 6),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 2,
+                          ),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFD9EEFF),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: const Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                Icons.audiotrack_rounded,
+                                size: 11,
+                                color: Color(0xFF1D62A8),
+                              ),
+                              SizedBox(width: 3),
+                              Text(
+                                'Audio MP3',
+                                style: TextStyle(
+                                  fontFamily: 'Poppins',
+                                  fontSize: 9.5,
+                                  fontWeight: FontWeight.w600,
+                                  color: Color(0xFF1D62A8),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ] else if (_hasExternalLink(track)) ...[
+                        const SizedBox(width: 6),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 2,
+                          ),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFFFE4E6),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: const Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                Icons.play_circle_fill_rounded,
+                                size: 11,
+                                color: Color(0xFFBE123C),
+                              ),
+                              SizedBox(width: 3),
+                              Text(
+                                'YouTube',
+                                style: TextStyle(
+                                  fontFamily: 'Poppins',
+                                  fontSize: 9.5,
+                                  fontWeight: FontWeight.w600,
+                                  color: Color(0xFFBE123C),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
                 ],
               ),
             ),

@@ -285,14 +285,16 @@ class RelaxationSeeder extends Seeder
             ['Hujan di Jendela', 'Alunan Alam', 'Tenang', 255],
             ['Senja yang Teduh', 'Piano Hening', 'Tenang', 230],
             ['Ombak Malam', 'Suara Pantai', 'Tenang', 310],
-            ['Angin Pagi', 'Akustik Damai', 'Tenang', 242],
-            ['Hati-Hati di Jalan', 'Tulus', 'Pop', 242],
-            ['Monokrom', 'Tulus', 'Pop', 215],
-            ['Fix You', 'Coldplay', 'Pop', 295],
-            ['Yellow', 'Coldplay', 'Pop', 269],
+            ['Angin Pagi', 'Akustik Damai', 'Tenang', 242, null],
+            ['Hati-Hati di Jalan', 'Tulus', 'Pop', 242, 'assets/audio/hati_hati_di_jalan.mp3'],
+            ['Monokrom', 'Tulus', 'Pop', 215, null],
+            ['Fix You', 'Coldplay', 'Pop', 295, null],
+            ['Yellow', 'Coldplay', 'Pop', 269, null],
         ];
 
-        foreach ($tracks as [$judul, $artis, $kategori, $durasiDetik]) {
+        foreach ($tracks as $track) {
+            [$judul, $artis, $kategori, $durasiDetik] = $track;
+            $customUrl = $track[4] ?? null;
             $slug = strtolower(preg_replace('/[^a-z0-9]+/i', '-', $judul) ?? 'track');
             $slug = trim($slug, '-');
 
@@ -312,7 +314,7 @@ class RelaxationSeeder extends Seeder
                 [
                     'tipe_audio'     => 'musik',
                     'artis'          => $artis,
-                    'file_audio'     => "demo/audio/music/$slug.mp3",
+                    'file_audio'     => $customUrl ?: "demo/audio/music/$slug.mp3",
                     'kategori_audio' => $kategori,
                     'durasi_detik'   => $durasiDetik,
                     'loop_audio'     => $kategori === 'Tenang',

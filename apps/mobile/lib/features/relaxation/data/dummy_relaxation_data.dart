@@ -342,6 +342,8 @@ class DummyRelaxationData {
       artist: 'Tulus',
       category: 'Pop',
       duration: '04:02',
+      fileAudio: 'assets/audio/hati_hati_di_jalan.mp3',
+      durationSeconds: 242,
     ),
     RelaxationMusicTrack(
       id: 'mu13',
