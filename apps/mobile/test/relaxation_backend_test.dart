@@ -282,7 +282,9 @@ void main() {
       expect(libraryLogged, isTrue);
 
       // 3. Ruang Cerita
-      await tester.pumpWidget(const MaterialApp(home: StoryRoomPage()));
+      await tester.pumpWidget(
+        const MaterialApp(key: ValueKey('story_room_app'), home: StoryRoomPage()),
+      );
       await tester.pumpAndSettle();
       expect(find.text('Cerita Audio Database'), findsAtLeastNWidgets(1));
       await tester.tap(find.text('Cerita Audio Database').first);

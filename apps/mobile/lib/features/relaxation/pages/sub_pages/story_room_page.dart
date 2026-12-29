@@ -47,6 +47,7 @@ class _StoryRoomPageState extends State<StoryRoomPage> {
       if (_selectedStoryIndex >= _stories.length) {
         _selectedStoryIndex = 0;
       }
+      _isPlaying = false;
     });
   }
 

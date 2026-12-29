@@ -89,6 +89,30 @@ class JournalController extends Controller
     }
 
     /**
+     * Ambil detail satu jurnal
+     */
+    public function show($id): JsonResponse
+    {
+        $journal = Journal::find($id);
+
+        if (!$journal) {
+            return response()->json([
+                'status'  => 'error',
+                'message' => 'Jurnal tidak ditemukan.',
+            ], 404);
+        }
+
+        return response()->json([
+            'status' => 'success',
+            'data'   => [
+                'id'      => (string) $journal->id_jurnal,
+                'title'   => str_replace('DEMO_ONLY_NOT_ENCRYPTED: ', '', $journal->judul_encrypted),
+                'content' => str_replace('DEMO_ONLY_NOT_ENCRYPTED: ', '', $journal->isi_jurnal_encrypted),
+            ],
+        ]);
+    }
+
+    /**
      * Tambah catatan jurnal baru
      */
     public function store(Request $request): JsonResponse

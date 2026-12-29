@@ -60,6 +60,7 @@ class _MusicRelaxationPageState extends State<MusicRelaxationPage> {
       if (_selectedTrackIndex >= _tracks.length) {
         _selectedTrackIndex = 0;
       }
+      _isPlaying = false;
     });
   }
 
