@@ -1,0 +1,9 @@
+# Use this workspace to collaborate
+workspace:
+  id: 4cc59c91-e4ab-419e-bfbc-c4b695b31e0c
+
+localResources:
+  collections:
+    - ../postman/collections/Curhatin-API.postman_collection.json
+  environments:
+    - ../postman/environments/Curhatin-Local.postman_environment.json

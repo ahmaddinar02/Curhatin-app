@@ -172,6 +172,7 @@ void main() {
       );
       await tester.pumpAndSettle();
       await tester.tap(find.text('Mulai Latihan'));
+      await tester.pump();
       await tester.pump(const Duration(milliseconds: 450));
       await tester.pumpAndSettle();
 
@@ -197,11 +198,19 @@ void main() {
               'data': [
                 {
                   'id': '101',
-                  'title': 'Lagu Server Tenang',
+                  'title': 'Lagu Server Pertama',
                   'artist': 'Athena Sound',
                   'category': 'Tenang',
                   'duration': '03:20',
                   'duration_seconds': 200,
+                },
+                {
+                  'id': '102',
+                  'title': 'Lagu Server Tenang',
+                  'artist': 'Athena Sound',
+                  'category': 'Tenang',
+                  'duration': '04:00',
+                  'duration_seconds': 240,
                 },
               ],
             }),
@@ -234,6 +243,14 @@ void main() {
               'data': [
                 {
                   'id': '301',
+                  'title': 'Cerita Pembuka Database',
+                  'author': 'Rintik Sedu',
+                  'description': 'Deskripsi pembuka',
+                  'duration': '4 mnt 0 dtk',
+                  'duration_seconds': 240,
+                },
+                {
+                  'id': '302',
                   'title': 'Cerita Audio Database',
                   'author': 'Rintik Sedu',
                   'description': 'Deskripsi cerita dari database',
@@ -265,8 +282,11 @@ void main() {
       // 1. Musik Relaksasi
       await tester.pumpWidget(const MaterialApp(home: MusicRelaxationPage()));
       await tester.pumpAndSettle();
-      expect(find.text('Lagu Server Tenang'), findsAtLeastNWidgets(1));
-      await tester.tap(find.text('Lagu Server Tenang').first);
+      final targetTrack = find.text('Lagu Server Tenang').first;
+      expect(targetTrack, findsOneWidget);
+      await tester.ensureVisible(targetTrack);
+      await tester.pumpAndSettle();
+      await tester.tap(targetTrack);
       await tester.pump();
       expect(musicLogged, isTrue);
 
@@ -275,8 +295,11 @@ void main() {
         const MaterialApp(home: StoryReadingPage(isStory: false)),
       );
       await tester.pumpAndSettle();
-      expect(find.text('Artikel Database Pustaka'), findsOneWidget);
-      await tester.tap(find.text('Artikel Database Pustaka'));
+      final targetArticle = find.text('Artikel Database Pustaka');
+      expect(targetArticle, findsOneWidget);
+      await tester.ensureVisible(targetArticle);
+      await tester.pumpAndSettle();
+      await tester.tap(targetArticle);
       await tester.pumpAndSettle();
       expect(find.text('Konten lengkap artikel dari database.'), findsOneWidget);
       expect(libraryLogged, isTrue);
@@ -284,8 +307,11 @@ void main() {
       // 3. Ruang Cerita
       await tester.pumpWidget(const MaterialApp(home: StoryRoomPage()));
       await tester.pumpAndSettle();
-      expect(find.text('Cerita Audio Database'), findsAtLeastNWidgets(1));
-      await tester.tap(find.text('Cerita Audio Database').first);
+      final targetStory = find.text('Cerita Audio Database').first;
+      expect(targetStory, findsOneWidget);
+      await tester.ensureVisible(targetStory);
+      await tester.pumpAndSettle();
+      await tester.tap(targetStory);
       await tester.pump();
       expect(storyLogged, isTrue);
     },

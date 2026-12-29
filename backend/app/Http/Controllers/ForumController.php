@@ -6,11 +6,15 @@ use App\Models\Forum\ForumComment;
 use App\Models\Forum\ForumLike;
 use App\Models\Forum\ForumPost;
 use App\Models\User;
+use App\Services\ForumModerationService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class ForumController extends Controller
 {
+    public function __construct(
+        private readonly ForumModerationService $forumModeration,
+    ) {}
     /**
      * Ambil daftar postingan forum yang aktif beserta jumlah like & komentar.
      */
@@ -70,10 +74,7 @@ class ForumController extends Controller
         ]);
 
         $isi = trim($validated['isi']);
-        $judul = trim((string) ($validated['judul'] ?? ''));
-        if ($judul === '') {
-            $judul = mb_substr($isi, 0, 60);
-        }
+        $judul = $this->forumModeration->resolveTitle($validated['judul'] ?? null, $isi);
 
         $post = ForumPost::create([
             'id_user' => $forumUser->id_user,
@@ -224,14 +225,12 @@ class ForumController extends Controller
     ): array {
         $judul = trim((string) $post->judul);
         $isi = trim((string) $post->isi);
-        $content = ($judul !== '' && !str_starts_with($isi, $judul))
-            ? "$judul\n$isi"
-            : $isi;
+        $content = $this->forumModeration->buildCombinedContent($judul, $isi);
 
         return [
             'id'            => (string) $post->id_postingan,
             'user_id'       => (string) $post->id_user,
-            'user_name'     => $post->anonim ? 'Anonim' : ($post->user?->nama ?? 'Pengguna'),
+            'user_name'     => $this->forumModeration->resolveDisplayAuthor((bool) $post->anonim, $post->user?->nama),
             'user_avatar'   => $post->user?->foto_profil ?? '',
             'judul'         => $judul,
             'isi'           => $isi,
@@ -251,7 +250,7 @@ class ForumController extends Controller
             'id'            => (string) $comment->id_komentar,
             'discussion_id' => (string) $comment->id_postingan,
             'user_id'       => (string) $comment->id_user,
-            'user_name'     => $comment->anonim ? 'Anonim' : ($comment->user?->nama ?? 'Pengguna'),
+            'user_name'     => $this->forumModeration->resolveDisplayAuthor((bool) $comment->anonim, $comment->user?->nama),
             'user_avatar'   => $comment->user?->foto_profil ?? '',
             'content'       => $comment->isi,
             'anonim'        => (bool) $comment->anonim,

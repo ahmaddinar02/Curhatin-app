@@ -3,11 +3,16 @@
 namespace App\Http\Controllers;
 
 use App\Models\Journal;
+use App\Services\JournalAnalysisService;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
 
 class JournalController extends Controller
 {
+    public function __construct(
+        private readonly JournalAnalysisService $journalAnalysis,
+    ) {}
+
     /**
      * Ambil daftar jurnal aktif
      */
@@ -27,8 +32,8 @@ class JournalController extends Controller
             ->map(function ($j) {
                 return [
                     'id'         => (string) $j->id_jurnal,
-                    'title'      => str_replace('DEMO_ONLY_NOT_ENCRYPTED: ', '', $j->judul_encrypted),
-                    'content'    => str_replace('DEMO_ONLY_NOT_ENCRYPTED: ', '', $j->isi_jurnal_encrypted),
+                    'title'      => $this->journalAnalysis->cleanDemoText($j->judul_encrypted),
+                    'content'    => $this->journalAnalysis->cleanDemoText($j->isi_jurnal_encrypted),
                     'jenis'      => $j->jenis,
                     'status'     => $j->status,
                     'tanggal'    => $j->tanggal?->format('Y-m-d') ?? now()->format('Y-m-d'),
@@ -66,25 +71,58 @@ class JournalController extends Controller
         $trashJournals = $query->orderBy('deleted_at', 'desc')
             ->get()
             ->map(function ($j) {
-                $deletedDaysAgo = $j->deleted_at ? $j->deleted_at->diffInDays(now()) : 0;
-                $daysRemaining = max(0, 30 - $deletedDaysAgo);
+                $retention = $this->journalAnalysis->calculateTrashRetention($j->deleted_at);
 
                 return [
                     'id'               => (string) $j->id_jurnal,
-                    'title'            => str_replace('DEMO_ONLY_NOT_ENCRYPTED: ', '', $j->judul_encrypted),
-                    'content'          => str_replace('DEMO_ONLY_NOT_ENCRYPTED: ', '', $j->isi_jurnal_encrypted),
+                    'title'            => $this->journalAnalysis->cleanDemoText($j->judul_encrypted),
+                    'content'          => $this->journalAnalysis->cleanDemoText($j->isi_jurnal_encrypted),
                     'jenis'            => $j->jenis,
                     'status'           => $j->status,
                     'tanggal'          => $j->tanggal?->format('Y-m-d') ?? now()->format('Y-m-d'),
                     'deleted_at'       => $j->deleted_at?->toIso8601String(),
-                    'days_remaining'   => $daysRemaining,
-                    'deleted_days_ago' => $deletedDaysAgo,
+                    'days_remaining'   => $retention['days_remaining'],
+                    'deleted_days_ago' => $retention['deleted_days_ago'],
                 ];
             });
 
         return response()->json([
             'status' => 'success',
             'data'   => $trashJournals,
+        ]);
+    }
+
+    /**
+     * Ambil detail satu catatan jurnal berdasarkan ID
+     */
+    public function show($id): JsonResponse
+    {
+        $journal = Journal::find($id);
+
+        if (!$journal) {
+            return response()->json([
+                'status'  => 'error',
+                'message' => 'Jurnal tidak ditemukan.',
+            ], 404);
+        }
+
+        $cleanContent = $this->journalAnalysis->cleanDemoText($journal->isi_jurnal_encrypted);
+
+        return response()->json([
+            'status' => 'success',
+            'data'   => [
+                'id'              => (string) $journal->id_jurnal,
+                'user_id'         => (string) $journal->id_user,
+                'title'           => $this->journalAnalysis->cleanDemoText($journal->judul_encrypted),
+                'content'         => $cleanContent,
+                'jenis'           => $journal->jenis,
+                'status'          => $journal->status,
+                'tanggal'         => $journal->tanggal?->format('Y-m-d') ?? now()->format('Y-m-d'),
+                'word_count'      => $this->journalAnalysis->countWords($cleanContent),
+                'reading_minutes' => $this->journalAnalysis->estimateReadingMinutes($cleanContent),
+                'created_at'      => $journal->created_at?->toIso8601String() ?? now()->toIso8601String(),
+                'updated_at'      => $journal->updated_at?->toIso8601String() ?? now()->toIso8601String(),
+            ],
         ]);
     }
 
@@ -134,6 +172,11 @@ class JournalController extends Controller
                 'message' => 'Jurnal tidak ditemukan.',
             ], 404);
         }
+
+        $request->validate([
+            'title'   => 'sometimes|required|string',
+            'content' => 'sometimes|required|string',
+        ]);
 
         if ($request->has('title')) {
             $journal->judul_encrypted = $request->input('title');
