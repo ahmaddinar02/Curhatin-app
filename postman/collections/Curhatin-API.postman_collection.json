@@ -1,0 +1,2196 @@
+{
+  "info": {
+    "_postman_id": "a1b2c3d4-5678-4abc-9def-100000000001",
+    "name": "Curhatin App API",
+    "description": "Koleksi endpoint REST API Backend Laravel untuk Curhatin App.\n\nUrutan uji yang disarankan:\n1. Auth -> Register (atau Login jika akun sudah dibuat) untuk mendapatkan Bearer token Sanctum + uji negatif 401/422.\n2. Auth -> Get Profile / Get Authenticated User.\n3. Jurnal Digital -> Create (201), List (200), Detail by ID (200), Update (200), Soft Delete, Trash, Restore, Permanent Delete, serta uji negatif 404/422.\n4. Forum Diskusi -> List, Create Post, Like, Comments, serta uji negatif 403/404/422.\n5. AI Chatbot Athena -> Send Message (baru & lanjut sesi), List Sessions, List Messages, Delete Session, serta uji negatif 404/422.\n6. Pojok Relaksasi -> Overview, Meditation, Breathing, Music, Library, Stories, Material Detail, Toggle Like, Sessions.\n7. Auth -> Logout.\n\nCatatan:\n- Pastikan tabel `personal_access_tokens` sudah dibuat di MySQL sebelum menguji Register/Login.\n- `GET /api/journals/{id}` (`JournalController::show()`) sudah tersedia untuk mengambil detail jurnal dan mengembalikan `404` bila ID tidak ditemukan.\n- Layar `forgot_password_screens.dart` pada aplikasi mobile saat ini belum memiliki endpoint API di backend.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "pm.request.headers.upsert({ key: 'Accept', value: 'application/json' });"
+        ]
+      }
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Auth & Profile",
+      "item": [
+        {
+          "name": "Register Akun Baru",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 201 or 200', function () {",
+                  "    pm.expect(pm.response.code).to.be.oneOf([200, 201]);",
+                  "});",
+                  "const json = pm.response.json();",
+                  "if (json && json.data && json.data.token) {",
+                  "    pm.environment.set('token', json.data.token);",
+                  "}",
+                  "if (json && json.data && json.data.user && json.data.user.id) {",
+                  "    pm.environment.set('user_id', String(json.data.user.id));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nama\": \"{{test_name}}\",\n  \"no_telepon\": \"{{test_phone}}\",\n  \"password\": \"{{test_password}}\",\n  \"password_confirmation\": \"{{test_password}}\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/register",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "register"
+              ]
+            },
+            "description": "Mendaftarkan akun baru (role default 'user'). Script test otomatis menyimpan `token` dan `user_id` ke Environment."
+          }
+        },
+        {
+          "name": "Login",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "const json = pm.response.json();",
+                  "pm.test('Token returned', function () {",
+                  "    pm.expect(json.data && json.data.token).to.be.a('string').and.not.empty;",
+                  "});",
+                  "if (json && json.data && json.data.token) {",
+                  "    pm.environment.set('token', json.data.token);",
+                  "}",
+                  "if (json && json.data && json.data.user && json.data.user.id) {",
+                  "    pm.environment.set('user_id', String(json.data.user.id));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"identifier\": \"{{test_phone}}\",\n  \"password\": \"{{test_password}}\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/login",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "login"
+              ]
+            },
+            "description": "Login menggunakan `identifier` (bisa nama lengkap, nomor telepon, atau email) dan `password`. Script test otomatis menyimpan `token` dan `user_id`."
+          }
+        },
+        {
+          "name": "Get Profile (Sanctum)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Profile user returned', function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.status).to.eql('success');",
+                  "    pm.expect(json.data.user).to.have.property('id');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/profile",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "profile"
+              ]
+            },
+            "description": "Mengambil profil user yang sedang terautentikasi via Bearer token Sanctum."
+          }
+        },
+        {
+          "name": "Get Authenticated User (Sanctum)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/user",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "user"
+              ]
+            },
+            "description": "Mengembalikan model User mentah dari `$request->user()`."
+          }
+        },
+        {
+          "name": "Logout (Sanctum)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.environment.set('token', '');"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/logout",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "logout"
+              ]
+            },
+            "description": "Menghapus token Sanctum aktif dan mengosongkan variabel `token` di Environment."
+          }
+        },
+        {
+          "name": "[Negatif] Register Validasi Error (422)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 422', function () {",
+                  "    pm.response.to.have.status(422);",
+                  "});",
+                  "pm.test('Error message returned', function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.status).to.eql('error');",
+                  "    pm.expect(json.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nama\": \"\",\n  \"no_telepon\": \"081299990001\",\n  \"password\": \"123\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/register",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "register"
+              ]
+            },
+            "description": "Pengujian negatif validasi input registrasi kosong / password pendek (422)."
+          }
+        },
+        {
+          "name": "[Negatif] Login Password Salah (401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 401 Unauthorized', function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});",
+                  "pm.test('Error status returned', function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.status).to.eql('error');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"identifier\": \"{{test_phone}}\",\n  \"password\": \"password-salah-999\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/login",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "login"
+              ]
+            },
+            "description": "Pengujian negatif login dengan password salah harus mengembalikan 401 Unauthorized."
+          }
+        },
+        {
+          "name": "[Negatif] Get Profile Tanpa Token (401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 401 Unauthorized', function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/profile",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "profile"
+              ]
+            },
+            "description": "Pengujian negatif endpoint terlindungi Sanctum tanpa Bearer token harus mengembalikan 401 Unauthorized."
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Jurnal Digital",
+      "item": [
+        {
+          "name": "List Jurnal Aktif",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Data is array', function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.data).to.be.an('array');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/journals?user_id={{user_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "journals"
+              ],
+              "query": [
+                {
+                  "key": "user_id",
+                  "value": "{{user_id}}"
+                }
+              ]
+            },
+            "description": "Mengambil daftar jurnal berstatus `aktif` milik `user_id` beserta `trash_count`."
+          }
+        },
+        {
+          "name": "Buat Jurnal Baru",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 201', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "const json = pm.response.json();",
+                  "if (json && json.data && json.data.id) {",
+                  "    pm.environment.set('journal_id', String(json.data.id));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"user_id\": {{user_id}},\n  \"title\": \"Catatan Uji Postman\",\n  \"content\": \"Hari ini mencoba pengujian endpoint jurnal menggunakan Postman.\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/journals",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "journals"
+              ]
+            },
+            "description": "Membuat jurnal baru. Otomatis menyimpan `journal_id` ke Environment untuk dipakai di Detail/Update/Delete/Restore."
+          }
+        },
+        {
+          "name": "Detail Jurnal by ID",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Journal detail returned', function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.status).to.eql('success');",
+                  "    pm.expect(json.data).to.have.property('id');",
+                  "    pm.expect(json.data).to.have.property('word_count');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/journals/{{journal_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "journals",
+                "{{journal_id}}"
+              ]
+            },
+            "description": "Mengambil detail satu catatan jurnal berdasarkan ID (`JournalController::show`)."
+          }
+        },
+        {
+          "name": "Update Jurnal",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Catatan Uji Postman (Diperbarui)\",\n  \"content\": \"Isi jurnal berhasil diperbarui melalui PUT /api/journals/{id}.\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/journals/{{journal_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "journals",
+                "{{journal_id}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Pindahkan Jurnal ke Sampah",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/journals/{{journal_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "journals",
+                "{{journal_id}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "List Kotak Sampah Jurnal",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/journals/trash?user_id={{user_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "journals",
+                "trash"
+              ],
+              "query": [
+                {
+                  "key": "user_id",
+                  "value": "{{user_id}}"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Pulihkan Jurnal dari Sampah",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/journals/{{journal_id}}/restore",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "journals",
+                "{{journal_id}}",
+                "restore"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Hapus Permanen Jurnal",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/journals/{{journal_id}}/permanent",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "journals",
+                "{{journal_id}}",
+                "permanent"
+              ]
+            }
+          }
+        },
+        {
+          "name": "[Negatif] Buat Jurnal Validasi Error (422)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 422 Validation Error', function () {",
+                  "    pm.response.to.have.status(422);",
+                  "});",
+                  "pm.test('Validation errors contain title and content', function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.errors).to.have.property('title');",
+                  "    pm.expect(json.errors).to.have.property('content');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"user_id\": {{user_id}}\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/journals",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "journals"
+              ]
+            },
+            "description": "Pengujian negatif validasi field wajib `title` dan `content` pada `POST /api/journals`."
+          }
+        },
+        {
+          "name": "[Negatif] Detail Jurnal Tidak Ditemukan (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 404 Not Found', function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});",
+                  "pm.test('Error message returned', function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.status).to.eql('error');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/journals/999999",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "journals",
+                "999999"
+              ]
+            }
+          }
+        },
+        {
+          "name": "[Negatif] Update Jurnal Tidak Ditemukan (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 404 Not Found', function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Tidak Ada\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/journals/999999",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "journals",
+                "999999"
+              ]
+            }
+          }
+        },
+        {
+          "name": "[Negatif] Hapus Jurnal Tidak Ditemukan (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 404 Not Found', function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/journals/999999",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "journals",
+                "999999"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Forum Diskusi",
+      "item": [
+        {
+          "name": "List Postingan Forum",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "const json = pm.response.json();",
+                  "pm.test('Posts array returned', function () {",
+                  "    pm.expect(json.data).to.be.an('array');",
+                  "});",
+                  "if (json && json.data && json.data.length > 0 && !pm.environment.get('forum_post_id')) {",
+                  "    pm.environment.set('forum_post_id', String(json.data[0].id));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/forum/posts",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "forum",
+                "posts"
+              ],
+              "query": [
+                {
+                  "key": "user_id",
+                  "value": "{{user_id}}",
+                  "disabled": true
+                }
+              ]
+            },
+            "description": "Memerlukan akun aktif ber-role `user` (via Bearer token, atau query `user_id` jika tanpa token)."
+          }
+        },
+        {
+          "name": "Buat Postingan Forum",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 201', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "const json = pm.response.json();",
+                  "if (json && json.data && json.data.id) {",
+                  "    pm.environment.set('forum_post_id', String(json.data.id));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"judul\": \"Berbagi cerita hari ini\",\n  \"isi\": \"Hari ini mencoba teknik pernapasan 4-4-4 dan terasa lebih tenang.\",\n  \"anonim\": false\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/forum/posts",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "forum",
+                "posts"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Toggle Like Postingan",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Like response valid', function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.data).to.have.property('is_liked');",
+                  "    pm.expect(json.data).to.have.property('like_count');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/forum/posts/{{forum_post_id}}/like",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "forum",
+                "posts",
+                "{{forum_post_id}}",
+                "like"
+              ]
+            }
+          }
+        },
+        {
+          "name": "List Komentar Postingan",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/forum/posts/{{forum_post_id}}/comments",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "forum",
+                "posts",
+                "{{forum_post_id}}",
+                "comments"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Kirim Komentar Postingan",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 201', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"isi\": \"Semangat terus ya, semoga harimu semakin baik!\",\n  \"anonim\": true\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/forum/posts/{{forum_post_id}}/comments",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "forum",
+                "posts",
+                "{{forum_post_id}}",
+                "comments"
+              ]
+            }
+          }
+        },
+        {
+          "name": "[Negatif] Tolak Role Admin (403)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 403 Forbidden', function () {",
+                  "    pm.response.to.have.status(403);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/forum/posts?user_id=1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "forum",
+                "posts"
+              ],
+              "query": [
+                {
+                  "key": "user_id",
+                  "value": "1"
+                }
+              ]
+            },
+            "description": "Pengujian negatif middleware `role.user`: `user_id=1` adalah `admin` sehingga harus mengembalikan `403 Forbidden`."
+          }
+        },
+        {
+          "name": "[Negatif] Buat Postingan Tanpa Isi (422)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 422 Validation Error', function () {",
+                  "    pm.response.to.have.status(422);",
+                  "});",
+                  "pm.test('Validation error for isi returned', function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.errors).to.have.property('isi');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"judul\": \"Judul Tanpa Isi\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/forum/posts",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "forum",
+                "posts"
+              ]
+            }
+          }
+        },
+        {
+          "name": "[Negatif] Like Postingan Tidak Ditemukan (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 404 Not Found', function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/forum/posts/999999/like",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "forum",
+                "posts",
+                "999999",
+                "like"
+              ]
+            }
+          }
+        },
+        {
+          "name": "[Negatif] Komentar Postingan Tidak Ditemukan (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 404 Not Found', function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/forum/posts/999999/comments",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "forum",
+                "posts",
+                "999999",
+                "comments"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. AI Chatbot Athena",
+      "item": [
+        {
+          "name": "List Sesi Chatbot",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/chatbot/sessions?limit=10",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "chatbot",
+                "sessions"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "10"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Kirim Pesan (Sesi Baru)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 201', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "const json = pm.response.json();",
+                  "if (json && json.session && json.session.id) {",
+                  "    pm.environment.set('chatbot_session_id', String(json.session.id));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"message\": \"Halo Athena, hari ini aku merasa cukup lelah dengan tugas kuliah.\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/chatbot/messages",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "chatbot",
+                "messages"
+              ]
+            },
+            "description": "Membuat sesi chat baru dan mengirim pesan ke Gemini API. Membutuhkan koneksi internet dan `GEMINI_API_KEY` valid di `backend/.env`."
+          }
+        },
+        {
+          "name": "Kirim Pesan (Lanjut Sesi)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 201', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"session_id\": {{chatbot_session_id}},\n  \"message\": \"Boleh sarankan satu langkah kecil agar aku bisa lebih tenang malam ini?\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/chatbot/messages",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "chatbot",
+                "messages"
+              ]
+            }
+          }
+        },
+        {
+          "name": "List Pesan dalam Sesi",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/chatbot/sessions/{{chatbot_session_id}}/messages",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "chatbot",
+                "sessions",
+                "{{chatbot_session_id}}",
+                "messages"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Hapus Sesi Chatbot",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/chatbot/sessions/{{chatbot_session_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "chatbot",
+                "sessions",
+                "{{chatbot_session_id}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "[Negatif] Kirim Pesan Kosong (422)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 422 Validation Error', function () {",
+                  "    pm.response.to.have.status(422);",
+                  "});",
+                  "pm.test('Validation error for message returned', function () {",
+                  "    const json = pm.response.json();",
+                  "    pm.expect(json.errors).to.have.property('message');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"message\": \"\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/chatbot/messages",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "chatbot",
+                "messages"
+              ]
+            }
+          }
+        },
+        {
+          "name": "[Negatif] Pesan Sesi Tidak Ditemukan (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 404 Not Found', function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/chatbot/sessions/999999/messages",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "chatbot",
+                "sessions",
+                "999999",
+                "messages"
+              ]
+            }
+          }
+        },
+        {
+          "name": "[Negatif] Hapus Sesi Tidak Ditemukan (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 404 Not Found', function () {",
+                  "    pm.response.to.have.status(404);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/chatbot/sessions/999999",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "chatbot",
+                "sessions",
+                "999999"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. Pojok Relaksasi",
+      "item": [
+        {
+          "name": "Overview Relaksasi",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/relaxation/overview",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "relaxation",
+                "overview"
+              ]
+            }
+          }
+        },
+        {
+          "name": "List Semua Materi (Filterable)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/relaxation/materials",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "relaxation",
+                "materials"
+              ],
+              "query": [
+                {
+                  "key": "fitur",
+                  "value": "meditasi",
+                  "disabled": true
+                },
+                {
+                  "key": "kategori",
+                  "value": "Tenang",
+                  "disabled": true
+                },
+                {
+                  "key": "jenis",
+                  "value": "timer",
+                  "disabled": true
+                },
+                {
+                  "key": "search",
+                  "value": "napas",
+                  "disabled": true
+                },
+                {
+                  "key": "include_body",
+                  "value": "true",
+                  "disabled": true
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Materi Meditasi",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/relaxation/meditation",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "relaxation",
+                "meditation"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Materi Pernapasan",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/relaxation/breathing",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "relaxation",
+                "breathing"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Musik Relaksasi",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/relaxation/music",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "relaxation",
+                "music"
+              ],
+              "query": [
+                {
+                  "key": "kategori",
+                  "value": "Pop",
+                  "disabled": true
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Ruang Pustaka",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/relaxation/library",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "relaxation",
+                "library"
+              ],
+              "query": [
+                {
+                  "key": "kategori",
+                  "value": "Mindfulness",
+                  "disabled": true
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Ruang Cerita",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/relaxation/stories",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "relaxation",
+                "stories"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Detail Materi Relaksasi",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/relaxation/materials/{{materi_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "relaxation",
+                "materials",
+                "{{materi_id}}"
+              ]
+            }
+          }
+        },
+        {
+          "name": "Toggle Like Materi Relaksasi",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/relaxation/materials/{{materi_id}}/like",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "relaxation",
+                "materials",
+                "{{materi_id}}",
+                "like"
+              ]
+            }
+          }
+        },
+        {
+          "name": "List Riwayat Sesi Relaksasi",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/relaxation/sessions?limit=20",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "relaxation",
+                "sessions"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "20"
+                },
+                {
+                  "key": "fitur",
+                  "value": "pernapasan",
+                  "disabled": true
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Mulai / Catat Sesi Relaksasi",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 201', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "const json = pm.response.json();",
+                  "if (json && json.data && json.data.id_penggunaan) {",
+                  "    pm.environment.set('relaxation_session_id', String(json.data.id_penggunaan));",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id_materi\": {{materi_id}},\n  \"fitur\": \"pernapasan\",\n  \"durasi_penggunaan\": 0,\n  \"status\": \"berlangsung\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/relaxation/sessions",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "relaxation",
+                "sessions"
+              ]
+            },
+            "description": "Mencatat sesi baru (`berlangsung` / `selesai` / `dibatalkan`) dan otomatis menyimpan `relaxation_session_id`."
+          }
+        },
+        {
+          "name": "Selesaikan Sesi Relaksasi (PATCH)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"durasi_penggunaan\": 180,\n  \"status\": \"selesai\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/relaxation/sessions/{{relaxation_session_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "relaxation",
+                "sessions",
+                "{{relaxation_session_id}}"
+              ]
+            },
+            "description": "Menyelesaikan sesi relaksasi yang sedang berlangsung (otomatis memperbarui streak harian user jika belum menyelesaikan sesi hari ini)."
+          }
+        },
+        {
+          "name": "Perbarui Sesi Relaksasi (PUT)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status code is 200', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"durasi_penggunaan\": 180,\n  \"status\": \"selesai\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/relaxation/sessions/{{relaxation_session_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "relaxation",
+                "sessions",
+                "{{relaxation_session_id}}"
+              ]
+            },
+            "description": "Alternatif method PUT untuk endpoint yang sama (`RelaxationController@updateSession`)."
+          }
+        }
+      ]
+    }
+  ]
+}

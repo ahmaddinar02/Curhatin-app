@@ -20,22 +20,26 @@ Panduan komunikasi:
 PROMPT;
 
     /**
-     * Kirim riwayat percakapan sesi ke Google Gemini REST API dan kembalikan balasan teks.
-     *
-     * @param  array<int, array{role: string, text: string}>  $conversationHistory
+     * Tentukan model Gemini aktif dengan fallback aman untuk nama model lama.
      */
-    public function generateReply(array $conversationHistory): string
+    public function resolveModel(?string $configuredModel = null): string
     {
-        $apiKey = trim((string) config('services.gemini.api_key', ''));
-        if ($apiKey === '') {
-            throw new RuntimeException('GEMINI_API_KEY belum dikonfigurasi pada server.');
-        }
-
-        $model = trim((string) config('services.gemini.model', 'gemini-3.5-flash-lite'));
+        $model = trim((string) ($configuredModel ?? config('services.gemini.model', 'gemini-3.5-flash-lite')));
         if ($model === '' || in_array($model, ['gemini-2.5flash', 'gemini-2.5-flash'], true)) {
-            $model = 'gemini-3.5-flash-lite';
+            return 'gemini-3.5-flash-lite';
         }
 
+        return $model;
+    }
+
+    /**
+     * Bangun struktur payload `contents` Gemini API dari riwayat percakapan.
+     *
+     * @param  array<int, array{role?: string, text?: string}>  $conversationHistory
+     * @return array<int, array{role: string, parts: array<int, array{text: string}>}>
+     */
+    public function buildContentsPayload(array $conversationHistory): array
+    {
         $contents = [];
         foreach ($conversationHistory as $entry) {
             $text = trim((string) ($entry['text'] ?? ''));
@@ -50,6 +54,48 @@ PROMPT;
                 ],
             ];
         }
+
+        return $contents;
+    }
+
+    /**
+     * Ekstrak teks balasan dari respons JSON Gemini API, atau null bila tidak tersedia.
+     *
+     * @param  array<string, mixed>  $responsePayload
+     */
+    public function extractReplyText(array $responsePayload): ?string
+    {
+        $parts = $responsePayload['candidates'][0]['content']['parts'] ?? null;
+        if (!is_array($parts)) {
+            return null;
+        }
+
+        $replyChunks = [];
+        foreach ($parts as $part) {
+            if (is_array($part) && isset($part['text']) && is_string($part['text'])) {
+                $replyChunks[] = $part['text'];
+            }
+        }
+
+        $reply = trim(implode("\n", $replyChunks));
+
+        return $reply !== '' ? $reply : null;
+    }
+
+    /**
+     * Kirim riwayat percakapan sesi ke Google Gemini REST API dan kembalikan balasan teks.
+     *
+     * @param  array<int, array{role: string, text: string}>  $conversationHistory
+     */
+    public function generateReply(array $conversationHistory): string
+    {
+        $apiKey = trim((string) config('services.gemini.api_key', ''));
+        if ($apiKey === '') {
+            throw new RuntimeException('GEMINI_API_KEY belum dikonfigurasi pada server.');
+        }
+
+        $model = $this->resolveModel();
+        $contents = $this->buildContentsPayload($conversationHistory);
 
         if ($contents === []) {
             throw new RuntimeException('Riwayat percakapan kosong.');
@@ -80,20 +126,13 @@ PROMPT;
             throw new RuntimeException('Gagal memanggil layanan AI Gemini: ' . $errorMsg);
         }
 
-        $parts = $response->json('candidates.0.content.parts');
-        if (!is_array($parts)) {
+        $jsonPayload = $response->json();
+        if (!is_array($jsonPayload) || !is_array($jsonPayload['candidates'][0]['content']['parts'] ?? null)) {
             throw new RuntimeException('Respons AI Gemini tidak memuat teks balasan.');
         }
 
-        $replyChunks = [];
-        foreach ($parts as $part) {
-            if (is_array($part) && isset($part['text']) && is_string($part['text'])) {
-                $replyChunks[] = $part['text'];
-            }
-        }
-
-        $reply = trim(implode("\n", $replyChunks));
-        if ($reply === '') {
+        $reply = $this->extractReplyText($jsonPayload);
+        if ($reply === null) {
             throw new RuntimeException('Respons AI Gemini kosong.');
         }
 

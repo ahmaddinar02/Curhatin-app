@@ -90,9 +90,9 @@ class _BreathingPageState extends State<BreathingPage>
 
       final rawExercises = res['data'];
       if (rawExercises is List && rawExercises.isNotEmpty) {
-        final firstMap = rawExercises.whereType<Map<String, dynamic>>().firstOrNull;
-        if (firstMap != null) {
-          final ex = BreathingExercise.fromJson(firstMap);
+        final maps = rawExercises.whereType<Map<String, dynamic>>().toList();
+        if (maps.isNotEmpty) {
+          final ex = BreathingExercise.fromJson(maps.first);
           _materialId = int.tryParse(ex.id);
           if (!_isRunning) {
             _inhaleSeconds = ex.inhaleSeconds;

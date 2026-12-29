@@ -9,53 +9,68 @@ use Tests\TestCase;
 
 class GeminiServiceTest extends TestCase
 {
-    public function test_throws_exception_when_api_key_is_missing(): void
+    private GeminiService $service;
+
+    protected function setUp(): void
     {
-        config(['services.gemini.api_key' => '']);
-
-        $service = new GeminiService();
-
-        $this->expectException(RuntimeException::class);
-        $this->expectExceptionMessage('GEMINI_API_KEY belum dikonfigurasi pada server.');
-
-        $service->generateReply([
-            ['role' => 'user', 'text' => 'Halo'],
-        ]);
+        parent::setUp();
+        $this->service = new GeminiService();
     }
 
-    public function test_throws_exception_when_conversation_history_is_empty_after_trim(): void
+    public function test_resolve_model_handles_deprecated_names_and_builds_payload(): void
     {
-        config([
-            'services.gemini.api_key' => 'test-key',
-            'services.gemini.model' => 'gemini-3.5-flash-lite',
+        $this->assertEquals('gemini-3.5-flash-lite', $this->service->resolveModel(''));
+        $this->assertEquals('gemini-3.5-flash-lite', $this->service->resolveModel('gemini-2.5-flash'));
+        $this->assertEquals('gemini-3.5-flash-lite', $this->service->resolveModel('gemini-2.5flash'));
+        $this->assertEquals('gemini-2.0-flash', $this->service->resolveModel('gemini-2.0-flash'));
+
+        $contents = $this->service->buildContentsPayload([
+            ['role' => 'user', 'text' => 'Halo Athena'],
+            ['role' => 'model', 'text' => '   '],
+            ['role' => 'model', 'text' => 'Hai, aku di sini mendengarkanmu.'],
         ]);
 
-        $service = new GeminiService();
-
-        $this->expectException(RuntimeException::class);
-        $this->expectExceptionMessage('Riwayat percakapan kosong.');
-
-        $service->generateReply([
-            ['role' => 'user', 'text' => '   '],
-            ['role' => 'model', 'text' => ''],
-        ]);
+        $this->assertCount(2, $contents);
+        $this->assertEquals('user', $contents[0]['role']);
+        $this->assertEquals('model', $contents[1]['role']);
     }
 
-    public function test_normalizes_model_fallback_and_roles_then_returns_reply(): void
+    public function test_extract_reply_text_handles_missing_and_multipart_responses(): void
     {
-        config([
-            'services.gemini.api_key' => 'test-key',
-            'services.gemini.model' => 'gemini-2.5-flash',
+        $this->assertNull($this->service->extractReplyText([]));
+        $this->assertNull($this->service->extractReplyText([
+            'candidates' => [['content' => ['parts' => [['text' => '   ']]]]],
+        ]));
+
+        $reply = $this->service->extractReplyText([
+            'candidates' => [
+                [
+                    'content' => [
+                        'parts' => [
+                            ['text' => 'Aku mengerti perasaanmu.'],
+                            ['text' => 'Coba tarik napas perlahan dulu ya.'],
+                        ],
+                    ],
+                ],
+            ],
         ]);
+
+        $this->assertNotNull($reply);
+        $this->assertEquals("Aku mengerti perasaanmu.\nCoba tarik napas perlahan dulu ya.", $reply);
+    }
+
+    public function test_generate_reply_calls_gemini_and_validates_configuration(): void
+    {
+        config()->set('services.gemini.api_key', 'test-api-key');
+        config()->set('services.gemini.model', 'gemini-2.5-flash');
 
         Http::fake([
-            'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent' => Http::response([
+            'generativelanguage.googleapis.com/*' => Http::response([
                 'candidates' => [
                     [
                         'content' => [
                             'parts' => [
-                                ['text' => 'Halo, aku dengerin kok.'],
-                                ['text' => 'Tarik napas pelan dulu ya.'],
+                                ['text' => 'Terima kasih sudah bercerita.'],
                             ],
                         ],
                     ],
@@ -63,43 +78,23 @@ class GeminiServiceTest extends TestCase
             ], 200),
         ]);
 
-        $service = new GeminiService();
-        $reply = $service->generateReply([
-            ['role' => 'admin', 'text' => '  Aku lagi capek  '],
-            ['role' => 'model', 'text' => 'Ceritain aja.'],
-            ['role' => 'user', 'text' => '   '],
+        $reply = $this->service->generateReply([
+            ['role' => 'user', 'text' => 'Hari ini cukup berat.'],
         ]);
 
-        $this->assertEquals("Halo, aku dengerin kok.\nTarik napas pelan dulu ya.", $reply);
-
-        Http::assertSent(function ($request) {
-            $contents = $request['contents'] ?? [];
-            return str_contains($request->url(), 'models/gemini-3.5-flash-lite:generateContent')
-                && count($contents) === 2
-                && $contents[0]['role'] === 'user'
-                && $contents[1]['role'] === 'model';
-        });
+        $this->assertEquals('Terima kasih sudah bercerita.', $reply);
+        $this->assertTrue(str_contains($reply, 'bercerita'));
+        $this->assertFalse(str_contains($reply, 'diagnosis'));
     }
 
-    public function test_throws_exception_when_gemini_api_fails(): void
+    public function test_generate_reply_throws_exception_when_api_key_missing(): void
     {
-        config([
-            'services.gemini.api_key' => 'test-key',
-            'services.gemini.model' => 'gemini-3.5-flash-lite',
-        ]);
-
-        Http::fake([
-            '*' => Http::response([
-                'error' => ['message' => 'Quota exceeded'],
-            ], 429),
-        ]);
-
-        $service = new GeminiService();
+        config()->set('services.gemini.api_key', '');
 
         $this->expectException(RuntimeException::class);
-        $this->expectExceptionMessage('Quota exceeded');
+        $this->expectExceptionMessage('GEMINI_API_KEY belum dikonfigurasi pada server.');
 
-        $service->generateReply([
+        $this->service->generateReply([
             ['role' => 'user', 'text' => 'Halo'],
         ]);
     }

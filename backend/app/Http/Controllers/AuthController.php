@@ -3,26 +3,16 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use App\Services\PhoneAuthService;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Validation\ValidationException;
 
 class AuthController extends Controller
 {
-    /**
-     * Normalisasi nomor telepon (+62 / 08 / 8xxx).
-     */
-    private function normalizePhone(string $phone): string
-    {
-        $phone = preg_replace('/[^0-9]/', '', $phone);
-        if (str_starts_with($phone, '0')) {
-            $phone = '62' . substr($phone, 1);
-        } elseif (!str_starts_with($phone, '62')) {
-            $phone = '62' . $phone;
-        }
-        return '+' . $phone;
-    }
+    public function __construct(
+        private readonly PhoneAuthService $phoneAuth,
+    ) {}
 
     /**
      * Registrasi pengguna baru.
@@ -30,40 +20,24 @@ class AuthController extends Controller
     public function register(Request $request): JsonResponse
     {
         // Support field 'name' / 'nama', dan 'phone' / 'no_telepon'
-        $name = $request->input('nama') ?? $request->input('name');
-        $rawPhone = $request->input('no_telepon') ?? $request->input('phone');
-        $password = $request->input('password');
-        $passwordConfirmation = $request->input('password_confirmation') ?? $request->input('confirmPassword');
+        $name = trim((string) ($request->input('nama') ?? $request->input('name') ?? ''));
+        $rawPhone = trim((string) ($request->input('no_telepon') ?? $request->input('phone') ?? ''));
+        $password = (string) ($request->input('password') ?? '');
 
-        if (empty($name)) {
+        if ($validationError = $this->phoneAuth->validateRegistrationInput($request->all())) {
             return response()->json([
                 'status'  => 'error',
-                'message' => 'Nama lengkap harus diisi.',
+                'message' => $validationError,
             ], 422);
         }
 
-        if (empty($rawPhone)) {
+        $phone = $this->phoneAuth->normalizePhone($rawPhone);
+        if ($phone === null) {
             return response()->json([
                 'status'  => 'error',
                 'message' => 'Nomor telepon harus diisi.',
             ], 422);
         }
-
-        if (empty($password) || strlen($password) < 6) {
-            return response()->json([
-                'status'  => 'error',
-                'message' => 'Password minimal harus 6 karakter.',
-            ], 422);
-        }
-
-        if (!empty($passwordConfirmation) && $password !== $passwordConfirmation) {
-            return response()->json([
-                'status'  => 'error',
-                'message' => 'Konfirmasi password tidak cocok.',
-            ], 422);
-        }
-
-        $phone = $this->normalizePhone($rawPhone);
 
         // Cek duplikasi nomor telepon
         $existing = User::where('no_telepon', $phone)
@@ -133,11 +107,19 @@ class AuthController extends Controller
 
         // 2. Jika belum ditemukan, coba cari berdasarkan nomor telepon
         if (!$user) {
-            $normalizedPhone = $this->normalizePhone($identifier);
-            $user = User::where('no_telepon', $normalizedPhone)
-                ->orWhere('no_telepon', $identifier)
-                ->orWhere('no_telepon', preg_replace('/[^0-9]/', '', $identifier))
-                ->first();
+            $normalizedPhone = $this->phoneAuth->normalizePhone($identifier);
+            $digitsOnly = preg_replace('/[^0-9]/', '', $identifier) ?? '';
+            $user = User::where(function ($q) use ($normalizedPhone, $identifier, $digitsOnly) {
+                if ($normalizedPhone !== null) {
+                    $q->where('no_telepon', $normalizedPhone)
+                        ->orWhere('no_telepon', $identifier);
+                } else {
+                    $q->where('no_telepon', $identifier);
+                }
+                if ($digitsOnly !== '') {
+                    $q->orWhere('no_telepon', $digitsOnly);
+                }
+            })->first();
         }
 
         // 3. Jika belum ditemukan, coba cari berdasarkan email
@@ -152,7 +134,7 @@ class AuthController extends Controller
             ], 401);
         }
 
-        if ($user->status !== 'aktif') {
+        if (!$this->phoneAuth->canAccountLogin($user->status)) {
             return response()->json([
                 'status'  => 'error',
                 'message' => 'Akun Anda dinonaktifkan. Silakan hubungi admin.',

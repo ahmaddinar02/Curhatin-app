@@ -3,63 +3,77 @@
 namespace Tests\Feature;
 
 use App\Models\Journal;
-use Tests\Concerns\SkemaCurhatin;
+use App\Models\User;
+use Tests\Concerns\SetsUpCurhatinDatabase;
 use Tests\TestCase;
 
-/** CRUD model utama: Journal. */
 class JournalModelTest extends TestCase
 {
-    use SkemaCurhatin;
+    use SetsUpCurhatinDatabase;
+
+    private User $owner;
 
     protected function setUp(): void
     {
         parent::setUp();
-        $this->buatSkema();
-    }
+        $this->setUpCurhatinSchema();
 
-    private function buatJurnal(): Journal
-    {
-        return Journal::create([
-            'id_user'              => $this->buatUser()->id_user,
-            'judul_encrypted'      => 'Hari pertama',
-            'isi_jurnal_encrypted' => 'Cukup tenang.',
-            'status'               => 'aktif',
-            'tanggal'              => now()->toDateString(),
+        $this->owner = User::create([
+            'nama'       => 'Raka Pratama',
+            'email'      => 'raka@curhatin.test',
+            'no_telepon' => '+6281100000003',
+            'role'       => 'user',
+            'status'     => 'aktif',
         ]);
     }
 
-    public function test_create_jurnal(): void
+    public function test_journal_model_crud_and_user_relationship(): void
     {
-        $jurnal = $this->buatJurnal();
+        // Create
+        $journal = Journal::create([
+            'id_user'              => $this->owner->id_user,
+            'judul_encrypted'      => 'Hari yang Tenang',
+            'isi_jurnal_encrypted' => 'Hari ini saya bisa menyelesaikan pekerjaan tepat waktu.',
+            'jenis'                => 'permanen',
+            'status'               => 'aktif',
+            'tanggal'              => '2026-12-28',
+        ]);
 
-        $this->assertNotNull($jurnal->id_jurnal);
-        $this->assertDatabaseHas('jurnal', ['judul_encrypted' => 'Hari pertama']);
+        $this->assertDatabaseHas('jurnal', [
+            'id_jurnal'       => $journal->id_jurnal,
+            'id_user'         => $this->owner->id_user,
+            'judul_encrypted' => 'Hari yang Tenang',
+            'status'          => 'aktif',
+        ]);
         $this->assertDatabaseCount('jurnal', 1);
-    }
 
-    public function test_read_jurnal_beserta_pemiliknya(): void
-    {
-        $jurnal = Journal::find($this->buatJurnal()->id_jurnal);
+        // Read & Accessors + Relationship
+        $found = Journal::with('user')->find($journal->id_jurnal);
+        $this->assertNotNull($found);
+        $this->assertEquals('Hari yang Tenang', $found->title);
+        $this->assertEquals('Hari ini saya bisa menyelesaikan pekerjaan tepat waktu.', $found->content);
+        $this->assertEquals('Raka Pratama', $found->user->nama);
 
-        $this->assertEquals('Hari pertama', $jurnal->title);
-        $this->assertEquals('Budi Santoso', $jurnal->user->nama);
-    }
+        // Update (termasuk soft-delete ke sampah & restore)
+        $found->update([
+            'judul_encrypted' => 'Hari yang Sangat Tenang',
+            'status'          => 'sampah',
+            'deleted_at'      => now(),
+            'purge_at'        => now()->addDays(30),
+        ]);
 
-    public function test_update_jurnal(): void
-    {
-        $jurnal = $this->buatJurnal();
-        $jurnal->update(['judul_encrypted' => 'Judul baru']);
+        $this->assertDatabaseHas('jurnal', [
+            'id_jurnal'       => $journal->id_jurnal,
+            'judul_encrypted' => 'Hari yang Sangat Tenang',
+            'status'          => 'sampah',
+        ]);
 
-        $this->assertDatabaseHas('jurnal', ['judul_encrypted' => 'Judul baru']);
-        $this->assertDatabaseMissing('jurnal', ['judul_encrypted' => 'Hari pertama']);
-    }
+        // Delete permanently
+        $found->delete();
 
-    public function test_delete_jurnal(): void
-    {
-        $jurnal = $this->buatJurnal();
-        $jurnal->delete();
-
-        $this->assertDatabaseMissing('jurnal', ['id_jurnal' => $jurnal->id_jurnal]);
+        $this->assertDatabaseMissing('jurnal', [
+            'id_jurnal' => $journal->id_jurnal,
+        ]);
         $this->assertDatabaseCount('jurnal', 0);
     }
 }

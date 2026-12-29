@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Chatbot\ChatbotMessage;
 use App\Models\Chatbot\ChatbotSession;
 use App\Models\User;
+use App\Services\ChatbotSessionService;
 use App\Services\GeminiService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -15,6 +16,7 @@ class ChatbotController extends Controller
 {
     public function __construct(
         private readonly GeminiService $gemini,
+        private readonly ChatbotSessionService $sessionService,
     ) {}
 
     private function resolveActiveUser(Request $request): User
@@ -157,12 +159,7 @@ class ChatbotController extends Controller
                 ->reverse()
                 ->values();
 
-            $history = $recentMessages->map(function (ChatbotMessage $msg) {
-                return [
-                    'role' => $msg->pengirim === 'assistant' ? 'model' : 'user',
-                    'text' => $msg->decrypted_message,
-                ];
-            })->all();
+            $history = $this->sessionService->prepareConversationHistory($recentMessages, 20);
 
             $replyText = $this->gemini->generateReply($history);
             $replyTime = now();
@@ -230,12 +227,7 @@ class ChatbotController extends Controller
 
     private function buildSessionTitle(string $firstMessage): string
     {
-        $cleaned = preg_replace('/\s+/', ' ', trim($firstMessage)) ?? '';
-        if (mb_strlen($cleaned) <= 48) {
-            return $cleaned;
-        }
-
-        return rtrim(mb_substr($cleaned, 0, 48)) . '...';
+        return $this->sessionService->buildSessionTitle($firstMessage);
     }
 
     private function formatSession(ChatbotSession $session, ?int $messagesCount = null): array
@@ -260,7 +252,7 @@ class ChatbotController extends Controller
         return [
             'id'         => (string) $message->id_pesan,
             'session_id' => (string) $message->id_sesi,
-            'sender'     => $message->pengirim === 'assistant' ? 'bot' : 'user',
+            'sender'     => $this->sessionService->resolveSenderLabel($message->pengirim),
             'pengirim'   => $message->pengirim,
             'text'       => $message->decrypted_message,
             'timestamp'  => $message->waktu_kirim?->toIso8601String(),
