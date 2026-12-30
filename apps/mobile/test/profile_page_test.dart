@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:curhatin/auth/login_page_screens.dart';
 import 'package:curhatin/core/app_settings.dart';
 import 'package:curhatin/features/journal/journal_page_screens.dart';
@@ -7,14 +9,28 @@ import 'package:curhatin/services/api_service.dart';
 import 'package:curhatin/widgets/curhatin_bottom_nav.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
 
 void main() {
   setUp(() {
+    ApiService.token = null;
+    ApiService.testClient = null;
+    ApiService.currentUser = {
+      'id': 9,
+      'name': 'Neno',
+      'phone': '+6281100000010',
+      'email': 'neno@curhatin.test',
+      'role': 'user',
+    };
     AppSettings.instance.reset();
     AppSettings.instance.nowProvider = () => DateTime(2026, 12, 13, 12, 0);
   });
 
   tearDown(() {
+    ApiService.token = null;
+    ApiService.testClient = null;
+    ApiService.currentUser = null;
     AppSettings.instance.reset();
   });
 
@@ -35,27 +51,28 @@ void main() {
       );
       expect(bgFinder, findsOneWidget);
 
-      expect(find.text('Profile'), findsOneWidget);
+      // Judul halaman dan label footer
+      expect(find.text('Profil'), findsNWidgets(2));
       expect(find.text('N'), findsOneWidget);
-      expect(find.text('Naufal Ahmad Dinar'), findsOneWidget);
-      expect(find.text('dinar@example.com'), findsOneWidget);
+      expect(find.text('Neno'), findsOneWidget);
+      expect(find.text('neno@curhatin.test'), findsOneWidget);
 
-      expect(find.text('Personal Information'), findsOneWidget);
-      expect(find.text('Assessment History'), findsOneWidget);
-      expect(find.text('Mood History'), findsOneWidget);
-      expect(find.text('My Journals'), findsOneWidget);
+      expect(find.text('Informasi Pribadi'), findsOneWidget);
+      expect(find.text('Riwayat Asesmen'), findsOneWidget);
+      expect(find.text('Riwayat Mood'), findsOneWidget);
+      expect(find.text('Jurnal Saya'), findsOneWidget);
 
-      expect(find.text('Settings Page'), findsOneWidget);
-      expect(find.text('Configuration'), findsOneWidget);
+      expect(find.text('Pengaturan'), findsOneWidget);
+      expect(find.text('Konfigurasi'), findsOneWidget);
 
       const settingsItems = [
-        'Reminder Settings',
-        'Appearance',
-        'Language',
-        'Privacy & Security',
-        'Terms & Conditions',
-        'About Curhatin',
-        'Logout',
+        'Pengaturan Pengingat',
+        'Tampilan',
+        'Bahasa',
+        'Privasi & Keamanan',
+        'Syarat & Ketentuan',
+        'Tentang Curhatin',
+        'Keluar',
       ];
       for (final item in settingsItems) {
         expect(find.text(item), findsOneWidget);
@@ -74,6 +91,29 @@ void main() {
   testWidgets(
     'Mengetuk ikon edit avatar membuka form Edit Profile dan memperbarui nama serta inisial',
     (WidgetTester tester) async {
+      ApiService.token = 'token-neno';
+      final user = Map<String, dynamic>.of(ApiService.currentUser!);
+      var rejectUpdate = true;
+      ApiService.testClient = MockClient((request) async {
+        expect(request.url.path, endsWith('/profile'));
+        expect(request.headers['Authorization'], 'Bearer token-neno');
+        if (request.method == 'PUT') {
+          if (rejectUpdate) {
+            return http.Response(
+              jsonEncode({'message': 'Email ini sudah digunakan akun lain.'}),
+              422,
+            );
+          }
+          user['name'] = jsonDecode(request.body)['nama'];
+        }
+        return http.Response(
+          jsonEncode({
+            'data': {'user': user},
+          }),
+          200,
+        );
+      });
+
       await tester.pumpWidget(
         const MaterialApp(
           home: ProfilePage(),
@@ -87,6 +127,12 @@ void main() {
         find.byKey(const Key('edit_profile_name_field')),
         'Ahmad Dinar',
       );
+      await tester.tap(find.byKey(const Key('edit_profile_save_button')));
+      await tester.pumpAndSettle();
+      expect(find.text('Email ini sudah digunakan akun lain.'), findsOneWidget);
+      expect(find.text('Neno'), findsOneWidget);
+
+      rejectUpdate = false;
       await tester.tap(find.byKey(const Key('edit_profile_save_button')));
       await tester.pumpAndSettle();
 
@@ -110,7 +156,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Mood History'));
+      await tester.tap(find.text('Riwayat Mood'));
       await tester.pumpAndSettle();
       expect(find.byType(MoodTrackerPage), findsOneWidget);
 
@@ -118,7 +164,7 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(ProfilePage), findsOneWidget);
 
-      final myJournals = find.text('My Journals');
+      final myJournals = find.text('Jurnal Saya');
       await tester.ensureVisible(myJournals);
       await tester.pumpAndSettle();
       await tester.tap(myJournals);
@@ -142,7 +188,7 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      final languageItem = find.text('Language');
+      final languageItem = find.text('Bahasa');
       await tester.ensureVisible(languageItem);
       await tester.pumpAndSettle();
       await tester.tap(languageItem);
@@ -152,6 +198,10 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('English'), findsOneWidget);
+      expect(find.text('Language'), findsOneWidget);
+      expect(find.text('Personal Information'), findsOneWidget);
+      expect(find.text('Logout'), findsOneWidget);
+      expect(find.text('Bahasa'), findsNothing);
     },
   );
 
@@ -189,6 +239,49 @@ void main() {
       expect(ApiService.token, isNull);
       expect(ApiService.currentUser, isNull);
       expect(find.byType(LoginPage), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'ProfilePage memuat data terbaru dari database dan memakai telepon jika email kosong',
+    (WidgetTester tester) async {
+      ApiService.token = 'token-neno';
+      ApiService.testClient = MockClient(
+        (_) async => http.Response(
+          jsonEncode({
+            'data': {
+              'user': {
+                'id': 9,
+                'name': 'Zaki',
+                'phone': '+6281100000011',
+                'email': null,
+              },
+            },
+          }),
+          200,
+        ),
+      );
+
+      await tester.pumpWidget(const MaterialApp(home: ProfilePage()));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Zaki'), findsOneWidget);
+      expect(find.text('Z'), findsOneWidget);
+      expect(find.text('+6281100000011'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'Tanpa akun, ProfilePage menampilkan Tamu dan tidak membuka form edit',
+    (WidgetTester tester) async {
+      ApiService.currentUser = null;
+      await tester.pumpWidget(const MaterialApp(home: ProfilePage()));
+      expect(find.text('Tamu'), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('profile_avatar_edit')));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const Key('edit_profile_name_field')), findsNothing);
+      expect(find.text('Silakan masuk untuk mengubah profil'), findsOneWidget);
     },
   );
 }

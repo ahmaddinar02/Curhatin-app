@@ -27,9 +27,29 @@ class _ProfilePageState extends State<ProfilePage> {
 
   final AppSettings _settings = AppSettings.instance;
 
-  String _fullName = 'Naufal Ahmad Dinar';
-  String _email = 'dinar@example.com';
-  String _phone = '+62 812-3456-7890';
+  /// Data akun yang sedang login; kosong bila masuk tanpa akun.
+  String _userField(String key, [String? altKey]) {
+    final user = ApiService.currentUser;
+    return (user?[key] ?? user?[altKey] ?? '').toString().trim();
+  }
+
+  bool get _isLoggedIn => ApiService.currentUser != null;
+
+  String get _fullName {
+    final name = _userField('name', 'nama');
+    return name.isEmpty ? _settings.tr('Tamu', 'Guest') : name;
+  }
+
+  String get _email => _userField('email');
+  String get _phone => _userField('phone', 'no_telepon');
+
+  /// Email, atau nomor telepon bila akun belum memiliki email.
+  String get _contactText {
+    if (!_isLoggedIn) {
+      return _settings.tr('Anda belum masuk ke akun', 'You are not logged in');
+    }
+    return _email.isEmpty ? _phone : _email;
+  }
 
   bool _dailyReminderEnabled = true;
   String _reminderTime = '20:00';
@@ -41,6 +61,13 @@ class _ProfilePageState extends State<ProfilePage> {
   void initState() {
     super.initState();
     _settings.addListener(_onSettingsChanged);
+    _loadProfile();
+  }
+
+  Future<void> _loadProfile() async {
+    if (ApiService.token == null) return;
+    await ApiService.getProfile();
+    if (mounted) setState(() {});
   }
 
   @override
@@ -99,23 +126,52 @@ class _ProfilePageState extends State<ProfilePage> {
     );
   }
 
+  /// Mengembalikan pesan kesalahan, atau null jika berhasil disimpan.
+  Future<String?> _saveProfile(String name, String email, String phone) async {
+    final res = await ApiService.updateProfile(
+      name: name,
+      email: email,
+      phone: phone,
+    );
+    if (res['success'] == true) {
+      if (mounted) setState(() {});
+      return null;
+    }
+    if (res['unauthorized'] == true) {
+      return _settings.tr(
+        'Sesi Anda telah berakhir. Silakan masuk kembali.',
+        'Your session has expired. Please log in again.',
+      );
+    }
+    return res['message']?.toString() ??
+        _settings.tr(
+          'Gagal terhubung ke server. Coba lagi.',
+          'Could not reach the server. Please try again.',
+        );
+  }
+
   void _showEditProfileSheet() {
+    if (!_isLoggedIn) {
+      _showSnackFeedback(
+        _settings.tr(
+          'Silakan masuk untuk mengubah profil',
+          'Please log in to edit your profile',
+        ),
+      );
+      return;
+    }
     _showStyledSheet<void>(
       builder: (sheetContext) => _EditProfileSheet(
         initialName: _fullName,
         initialEmail: _email,
         initialPhone: _phone,
         isDark: _isDark,
-        titleText: 'Personal Information',
+        titleText: _settings.tr('Informasi Pribadi', 'Personal Information'),
         nameLabel: _settings.tr('Nama Lengkap', 'Full Name'),
         phoneLabel: _settings.tr('Nomor Telepon', 'Phone Number'),
         saveLabel: _settings.tr('Simpan Perubahan', 'Save Changes'),
-        onSave: (name, email, phone) {
-          setState(() {
-            if (name.isNotEmpty) _fullName = name;
-            if (email.isNotEmpty) _email = email;
-            if (phone.isNotEmpty) _phone = phone;
-          });
+        onSave: _saveProfile,
+        onSaved: () {
           Navigator.of(sheetContext).pop();
           _showSnackFeedback(
             _settings.tr(
@@ -155,7 +211,7 @@ class _ProfilePageState extends State<ProfilePage> {
               children: [
                 _SheetHandle(isDark: isDark),
                 Text(
-                  'Assessment History',
+                  _settings.tr('Riwayat Asesmen', 'Assessment History'),
                   style: TextStyle(
                     fontFamily: 'Poppins',
                     fontSize: 16,
@@ -259,7 +315,7 @@ class _ProfilePageState extends State<ProfilePage> {
                   children: [
                     _SheetHandle(isDark: isDark),
                     Text(
-                      'Reminder Settings',
+                      _settings.tr('Pengaturan Pengingat', 'Reminder Settings'),
                       style: TextStyle(
                         fontFamily: 'Poppins',
                         fontSize: 16,
@@ -355,7 +411,7 @@ class _ProfilePageState extends State<ProfilePage> {
               children: [
                 _SheetHandle(isDark: isDark),
                 Text(
-                  'Appearance',
+                  _settings.tr('Tampilan', 'Appearance'),
                   style: TextStyle(
                     fontFamily: 'Poppins',
                     fontSize: 16,
@@ -488,7 +544,7 @@ class _ProfilePageState extends State<ProfilePage> {
               children: [
                 _SheetHandle(isDark: isDark),
                 Text(
-                  'Logout',
+                  _settings.tr('Keluar', 'Logout'),
                   style: TextStyle(
                     fontFamily: 'Poppins',
                     fontSize: 16,
@@ -557,9 +613,9 @@ class _ProfilePageState extends State<ProfilePage> {
                             borderRadius: BorderRadius.circular(14),
                           ),
                         ),
-                        child: const Text(
-                          'Logout',
-                          style: TextStyle(
+                        child: Text(
+                          _settings.tr('Keluar', 'Logout'),
+                          style: const TextStyle(
                             fontFamily: 'Poppins',
                             fontSize: 13.5,
                             fontWeight: FontWeight.w700,
@@ -594,7 +650,7 @@ class _ProfilePageState extends State<ProfilePage> {
                   children: [
                     _SheetHandle(isDark: isDark),
                     Text(
-                      'Privacy & Security',
+                      _settings.tr('Privasi & Keamanan', 'Privacy & Security'),
                       style: TextStyle(
                         fontFamily: 'Poppins',
                         fontSize: 16,
@@ -779,25 +835,25 @@ class _ProfilePageState extends State<ProfilePage> {
                         children: [
                           _ProfileMenuItem(
                             icon: Icons.person_outline_rounded,
-                            label: 'Personal Information',
+                            label: _settings.tr('Informasi Pribadi', 'Personal Information'),
                             isDark: isDark,
                             onTap: _showEditProfileSheet,
                           ),
                           _ProfileMenuItem(
                             icon: Icons.assignment_outlined,
-                            label: 'Assessment History',
+                            label: _settings.tr('Riwayat Asesmen', 'Assessment History'),
                             isDark: isDark,
                             onTap: _showAssessmentHistorySheet,
                           ),
                           _ProfileMenuItem(
                             icon: Icons.favorite_border_rounded,
-                            label: 'Mood History',
+                            label: _settings.tr('Riwayat Mood', 'Mood History'),
                             isDark: isDark,
                             onTap: () => _openPage(const MoodTrackerPage()),
                           ),
                           _ProfileMenuItem(
                             icon: Icons.menu_book_outlined,
-                            label: 'My Journals',
+                            label: _settings.tr('Jurnal Saya', 'My Journals'),
                             isDark: isDark,
                             onTap: () => _openPage(const JournalPage()),
                           ),
@@ -811,7 +867,7 @@ class _ProfilePageState extends State<ProfilePage> {
                             crossAxisAlignment: CrossAxisAlignment.center,
                             children: [
                               Text(
-                                'Settings Page',
+                                _settings.tr('Pengaturan', 'Settings Page'),
                                 style: TextStyle(
                                   fontFamily: 'Poppins',
                                   fontSize: 15.5,
@@ -829,7 +885,7 @@ class _ProfilePageState extends State<ProfilePage> {
                                   borderRadius: BorderRadius.circular(14),
                                 ),
                                 child: Text(
-                                  'Configuration',
+                                  _settings.tr('Konfigurasi', 'Configuration'),
                                   style: TextStyle(
                                     fontFamily: 'Poppins',
                                     fontSize: 11,
@@ -845,7 +901,7 @@ class _ProfilePageState extends State<ProfilePage> {
                           const SizedBox(height: 8),
                           _ProfileMenuItem(
                             icon: Icons.access_time_rounded,
-                            label: 'Reminder Settings',
+                            label: _settings.tr('Pengaturan Pengingat', 'Reminder Settings'),
                             trailingText: _dailyReminderEnabled
                                 ? _reminderTime
                                 : _settings.tr('Nonaktif', 'Off'),
@@ -855,7 +911,7 @@ class _ProfilePageState extends State<ProfilePage> {
                           _ProfileMenuItem(
                             key: const Key('profile_appearance_item'),
                             icon: Icons.dark_mode_outlined,
-                            label: 'Appearance',
+                            label: _settings.tr('Tampilan', 'Appearance'),
                             trailingText: appearanceTrailing,
                             isDark: isDark,
                             onTap: _showAppearanceSheet,
@@ -863,11 +919,11 @@ class _ProfilePageState extends State<ProfilePage> {
                           _ProfileMenuItem(
                             key: const Key('profile_language_item'),
                             icon: Icons.language_rounded,
-                            label: 'Language',
+                            label: _settings.tr('Bahasa', 'Language'),
                             trailingText: languageTrailing,
                             isDark: isDark,
                             onTap: () => _showSelectionSheet(
-                              title: 'Language',
+                              title: _settings.tr('Bahasa', 'Language'),
                               options: const ['Bahasa Indonesia', 'English'],
                               currentValue: languageTrailing,
                               onSelected: (val) => _settings.setLanguage(
@@ -879,16 +935,16 @@ class _ProfilePageState extends State<ProfilePage> {
                           ),
                           _ProfileMenuItem(
                             icon: Icons.verified_user_outlined,
-                            label: 'Privacy & Security',
+                            label: _settings.tr('Privasi & Keamanan', 'Privacy & Security'),
                             isDark: isDark,
                             onTap: _showPrivacySheet,
                           ),
                           _ProfileMenuItem(
                             icon: Icons.description_outlined,
-                            label: 'Terms & Conditions',
+                            label: _settings.tr('Syarat & Ketentuan', 'Terms & Conditions'),
                             isDark: isDark,
                             onTap: () => _showInfoSheet(
-                              title: 'Terms & Conditions',
+                              title: _settings.tr('Syarat & Ketentuan', 'Terms & Conditions'),
                               body: _settings.tr(
                                 'Curhatin menyediakan ruang aman untuk mencatat suasana hati, menulis jurnal pribadi, melakukan asesmen DASS-21, dan mengakses konten relaksasi. Aplikasi ini bukan pengganti diagnosis atau penanganan medis profesional.',
                                 'Curhatin provides a safe space to track your mood, write personal journals, take DASS-21 assessments, and access relaxation content. This app is not a substitute for professional medical diagnosis or treatment.',
@@ -897,10 +953,10 @@ class _ProfilePageState extends State<ProfilePage> {
                           ),
                           _ProfileMenuItem(
                             icon: Icons.info_outline_rounded,
-                            label: 'About Curhatin',
+                            label: _settings.tr('Tentang Curhatin', 'About Curhatin'),
                             isDark: isDark,
                             onTap: () => _showInfoSheet(
-                              title: 'About Curhatin',
+                              title: _settings.tr('Tentang Curhatin', 'About Curhatin'),
                               body: _settings.tr(
                                 'Curhatin v1.0.0\nAplikasi kesehatan mental dan ruang aman untuk bercerita, memantau mood harian, menulis jurnal, serta menjaga ketenangan diri setiap hari.',
                                 'Curhatin v1.0.0\nA mental health app and safe space to share stories, track daily moods, write journals, and maintain inner calm every day.',
@@ -915,7 +971,7 @@ class _ProfilePageState extends State<ProfilePage> {
                           _ProfileMenuItem(
                             key: const Key('profile_logout_button'),
                             icon: Icons.logout_rounded,
-                            label: 'Logout',
+                            label: _settings.tr('Keluar', 'Logout'),
                             iconColor: const Color(0xFFDC2626),
                             textColor: const Color(0xFFDC2626),
                             isDark: isDark,
@@ -972,7 +1028,7 @@ class _ProfilePageState extends State<ProfilePage> {
           ),
           const SizedBox(width: 14),
           Text(
-            'Profile',
+            _settings.tr('Profil', 'Profile'),
             style: TextStyle(
               fontFamily: 'Poppins',
               fontSize: 18,
@@ -1057,7 +1113,7 @@ class _ProfilePageState extends State<ProfilePage> {
           ),
           const SizedBox(height: 2),
           Text(
-            _email,
+            _contactText,
             textAlign: TextAlign.center,
             style: TextStyle(
               fontFamily: 'Poppins',
@@ -1176,7 +1232,9 @@ class _EditProfileSheet extends StatefulWidget {
   final String nameLabel;
   final String phoneLabel;
   final String saveLabel;
-  final void Function(String name, String email, String phone) onSave;
+  final Future<String?> Function(String name, String email, String phone)
+      onSave;
+  final VoidCallback onSaved;
 
   const _EditProfileSheet({
     required this.initialName,
@@ -1188,6 +1246,7 @@ class _EditProfileSheet extends StatefulWidget {
     required this.phoneLabel,
     required this.saveLabel,
     required this.onSave,
+    required this.onSaved,
   });
 
   @override
@@ -1198,6 +1257,29 @@ class _EditProfileSheetState extends State<_EditProfileSheet> {
   late final TextEditingController _nameController;
   late final TextEditingController _emailController;
   late final TextEditingController _phoneController;
+  bool _saving = false;
+  String? _error;
+
+  Future<void> _submit() async {
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
+    final error = await widget.onSave(
+      _nameController.text.trim(),
+      _emailController.text.trim(),
+      _phoneController.text.trim(),
+    );
+    if (!mounted) return;
+    if (error == null) {
+      widget.onSaved();
+      return;
+    }
+    setState(() {
+      _saving = false;
+      _error = error;
+    });
+  }
 
   @override
   void initState() {
@@ -1268,14 +1350,21 @@ class _EditProfileSheetState extends State<_EditProfileSheet> {
                 keyboardType: TextInputType.phone,
                 isDark: isDark,
               ),
+              if (_error != null) ...[
+                const SizedBox(height: 12),
+                Text(
+                  _error!,
+                  style: const TextStyle(
+                    fontFamily: 'Poppins',
+                    fontSize: 12,
+                    color: Color(0xFFDC2626),
+                  ),
+                ),
+              ],
               const SizedBox(height: 18),
               ElevatedButton(
                 key: const Key('edit_profile_save_button'),
-                onPressed: () => widget.onSave(
-                  _nameController.text.trim(),
-                  _emailController.text.trim(),
-                  _phoneController.text.trim(),
-                ),
+                onPressed: _saving ? null : _submit,
                 style: ElevatedButton.styleFrom(
                   backgroundColor: isDark
                       ? _ProfilePageState._blue

@@ -1,7 +1,10 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io' show Platform;
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:http/http.dart' as http;
+
+import 'music_player_service.dart';
 
 class ApiService {
   /// Base URL API Laravel
@@ -145,12 +148,64 @@ class ApiService {
 
   /// Logout akun dari sesi aplikasi dan server
   static Future<void> logout() async {
+    unawaited(MusicPlayerService.instance.stop());
     try {
       final url = Uri.parse('$baseUrl/logout');
       await http.post(url, headers: _headers).timeout(const Duration(seconds: 5));
     } catch (_) {}
     token = null;
     currentUser = null;
+  }
+
+  // ── PROFIL PENGGUNA ────────────────────────────────────────────
+
+  /// Ambil data profil terbaru akun yang sedang login dari database
+  static Future<Map<String, dynamic>> getProfile() =>
+      _profileRequest((client, url) => client.get(url, headers: _headers));
+
+  /// Simpan perubahan profil akun yang sedang login ke database
+  static Future<Map<String, dynamic>> updateProfile({
+    required String name,
+    required String email,
+    required String phone,
+  }) =>
+      _profileRequest(
+        (client, url) => client.put(
+          url,
+          headers: _headers,
+          body: jsonEncode({
+            'nama': name,
+            'email': email,
+            'no_telepon': phone,
+          }),
+        ),
+      );
+
+  static Future<Map<String, dynamic>> _profileRequest(
+    Future<http.Response> Function(http.Client client, Uri url) send,
+  ) async {
+    final requestToken = token;
+    final client = testClient ?? http.Client();
+    try {
+      final response = await send(client, Uri.parse('$baseUrl/profile'))
+          .timeout(const Duration(seconds: 10));
+      final data = jsonDecode(response.body);
+
+      if (response.statusCode == 200) {
+        // Abaikan respons lama bila akun sudah logout atau berganti
+        if (token == requestToken) currentUser = data['data']['user'];
+        return {'success': true};
+      }
+      return {
+        'success': false,
+        'unauthorized': response.statusCode == 401,
+        'message': data['message'],
+      };
+    } catch (_) {
+      return {'success': false};
+    } finally {
+      if (testClient == null) client.close();
+    }
   }
 
   // ── JURNAL DIGITAL ─────────────────────────────────────────────

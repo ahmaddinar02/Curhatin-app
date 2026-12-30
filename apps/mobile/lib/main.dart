@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'auth/landing_page_screens.dart';
 import 'core/app_settings.dart';
+import 'widgets/global_music_player.dart';
 
 void main() {
   runApp(const CurhatinApp());
@@ -14,6 +15,8 @@ class CurhatinApp extends StatefulWidget {
 }
 
 class _CurhatinAppState extends State<CurhatinApp> with WidgetsBindingObserver {
+  final _navigatorKey = GlobalKey<NavigatorState>();
+
   @override
   void initState() {
     super.initState();
@@ -42,6 +45,11 @@ class _CurhatinAppState extends State<CurhatinApp> with WidgetsBindingObserver {
       builder: (context, _) {
         return MaterialApp(
           title: 'Curhatin',
+          navigatorKey: _navigatorKey,
+          builder: (_, child) => GlobalMusicPlayer(
+            navigatorKey: _navigatorKey,
+            child: child!,
+          ),
           debugShowCheckedModeBanner: false,
           themeMode: settings.themeMode,
           locale: settings.locale,

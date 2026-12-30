@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../../services/api_service.dart';
+import '../../../../services/music_player_service.dart';
 import '../../data/dummy_relaxation_data.dart';
 import '../../models/relaxation_content_model.dart';
 import '../../theme/relaxation_theme.dart';
@@ -25,22 +26,61 @@ class _MusicRelaxationPageState extends State<MusicRelaxationPage> {
   String _selectedGenre = 'Semua';
   int _selectedTrackIndex = 0;
   bool _isPlaying = true;
-  AudioPlayer? _audioPlayer;
-  String? _loadedAudioTrackId;
+  final MusicPlayerService _player = MusicPlayerService.instance;
 
   @override
   void initState() {
     super.initState();
+    // Lanjutkan tampilan lagu yang masih aktif dari kunjungan sebelumnya
+    if (_player.track != null) {
+      _tracks = _player.queue;
+      _genres = _genresOf(_tracks);
+      _syncFromPlayer();
+    }
+    _player.addListener(_onPlayerChanged);
+    _player.musicPageOpened();
     _fetchMusicFromBackend();
   }
 
   @override
   void dispose() {
-    try {
-      _audioPlayer?.dispose();
-    } catch (_) {}
+    // Pemutar sengaja tidak dihentikan agar lagu tetap terputar di halaman lain
+    _player.removeListener(_onPlayerChanged);
+    _player.musicPageClosed();
     super.dispose();
   }
+
+  void _onPlayerChanged() {
+    if (mounted) setState(_syncFromPlayer);
+  }
+
+  void _syncFromPlayer() {
+    final active = _player.track;
+    if (active == null) return;
+    final index = _indexOfTrack(_tracks, active);
+    if (index == -1) return;
+    _selectedTrackIndex = index;
+    _isPlaying = _player.isPlaying;
+  }
+
+  /// Cocokkan dengan id, lalu judul karena id data lokal dan backend berbeda.
+  int _indexOfTrack(
+    List<RelaxationMusicTrack> tracks,
+    RelaxationMusicTrack track,
+  ) {
+    final index = tracks.indexWhere(
+      (t) => t.id == track.id && t.title == track.title,
+    );
+    return index != -1
+        ? index
+        : tracks.indexWhere((t) => t.title == track.title);
+  }
+
+  List<String> _genresOf(List<RelaxationMusicTrack> tracks) => {
+        'Semua',
+        for (final track in tracks)
+          if (track.category.isNotEmpty) track.category,
+      }.toList();
 
   Future<void> _fetchMusicFromBackend() async {
     if (!ApiService.isUserRole) return;
@@ -56,16 +96,17 @@ class _MusicRelaxationPageState extends State<MusicRelaxationPage> {
         .toList();
     if (loaded.isEmpty) return;
 
-    final nextGenres = <String>['Semua'];
-    for (final track in loaded) {
-      if (track.category.isNotEmpty && !nextGenres.contains(track.category)) {
-        nextGenres.add(track.category);
-      }
+    final active = _player.track;
+    if (active != null) {
+      final index = _indexOfTrack(loaded, active);
+      // Pertahankan daftar lama jika lagu aktif tidak ada di daftar baru
+      if (index == -1) return;
+      _player.updateQueue(loaded[index], loaded);
     }
 
     setState(() {
       _tracks = loaded;
-      _genres = nextGenres;
+      _genres = _genresOf(loaded);
       if (!_genres.contains(_selectedGenre)) {
         _selectedGenre = 'Semua';
       }
@@ -73,6 +114,7 @@ class _MusicRelaxationPageState extends State<MusicRelaxationPage> {
         _selectedTrackIndex = 0;
       }
       _isPlaying = false;
+      _syncFromPlayer();
     });
   }
 
@@ -98,15 +140,14 @@ class _MusicRelaxationPageState extends State<MusicRelaxationPage> {
 
     if (isHttp && isYouTube) {
       if (_isPlaying) {
+        await _player.stop();
         await _launchTrackUrlIfAny(track);
       }
       return;
     }
 
     if (!_isPlaying) {
-      try {
-        await _audioPlayer?.pause();
-      } catch (_) {}
+      await _player.pause();
       return;
     }
 
@@ -120,23 +161,11 @@ class _MusicRelaxationPageState extends State<MusicRelaxationPage> {
     }
 
     if (source == null) {
-      try {
-        await _audioPlayer?.stop();
-        _loadedAudioTrackId = null;
-      } catch (_) {}
+      await _player.stop();
       return;
     }
 
-    try {
-      _audioPlayer ??= AudioPlayer();
-      if (_loadedAudioTrackId == track.id) {
-        await _audioPlayer!.resume();
-      } else {
-        await _audioPlayer!.stop();
-        await _audioPlayer!.play(source);
-        _loadedAudioTrackId = track.id;
-      }
-    } catch (_) {}
+    await _player.play(track, source, _tracks);
   }
 
   Future<void> _launchTrackUrlIfAny(RelaxationMusicTrack track) async {

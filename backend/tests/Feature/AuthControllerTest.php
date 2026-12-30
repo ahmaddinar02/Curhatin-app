@@ -185,4 +185,45 @@ class AuthControllerTest extends TestCase
 
         $this->assertDatabaseCount('personal_access_tokens', 0);
     }
+
+    public function test_update_profile_saves_only_own_account_and_rejects_duplicates(): void
+    {
+        $this->putJson('/api/profile', ['nama' => 'Neno'])->assertStatus(401);
+
+        $neno = User::create([
+            'nama'       => 'Neno',
+            'no_telepon' => '+6281100000010',
+            'role'       => 'user',
+            'status'     => 'aktif',
+        ]);
+        $other = User::create([
+            'nama'       => 'Nadia Putri',
+            'email'      => 'nadia@curhatin.test',
+            'no_telepon' => '+6281100000002',
+            'role'       => 'user',
+            'status'     => 'aktif',
+        ]);
+        $this->withToken($neno->createToken('curhatin-test')->plainTextToken);
+
+        $valid = ['nama' => 'Neno Baru', 'email' => 'neno@curhatin.test', 'no_telepon' => '081100000011'];
+
+        // id dan role dari klien harus diabaikan
+        $this->putJson('/api/profile', $valid + ['id_user' => $other->id_user, 'role' => 'admin'])
+            ->assertOK()
+            ->assertJsonPath('data.user.id', $neno->id_user)
+            ->assertJsonPath('data.user.name', 'Neno Baru')
+            ->assertJsonPath('data.user.email', 'neno@curhatin.test')
+            ->assertJsonPath('data.user.phone', '+6281100000011')
+            ->assertJsonPath('data.user.role', 'user');
+        $this->assertDatabaseHas('users', ['id_user' => $neno->id_user, 'nama' => 'Neno Baru', 'role' => 'user']);
+        $this->assertDatabaseHas('users', ['id_user' => $other->id_user, 'nama' => 'Nadia Putri']);
+
+        // Menyimpan ulang data milik sendiri tidak dianggap duplikat
+        $this->putJson('/api/profile', $valid)->assertOK();
+
+        $this->putJson('/api/profile', ['nama' => ''] + $valid)->assertStatus(422);
+        $this->putJson('/api/profile', ['email' => 'bukan-email'] + $valid)->assertStatus(422);
+        $this->putJson('/api/profile', ['email' => 'nadia@curhatin.test'] + $valid)->assertStatus(422);
+        $this->putJson('/api/profile', ['no_telepon' => '081100000002'] + $valid)->assertStatus(422);
+    }
 }
