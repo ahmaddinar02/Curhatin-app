@@ -18,7 +18,12 @@ void main() {
   group('AppSettings unit tests', () {
     test('Mode Otomatis mengikuti jadwal 06:00–18:00 Terang dan 18:00–06:00 Gelap', () {
       final settings = AppSettings.instance;
-      expect(settings.appearanceMode, AppAppearanceMode.auto);
+      // Default aplikasi adalah Terang, termasuk pada malam hari
+      settings.nowProvider = () => DateTime(2026, 12, 13, 22, 0);
+      expect(settings.appearanceMode, AppAppearanceMode.light);
+      expect(settings.isDark, isFalse);
+
+      settings.setAppearanceMode(AppAppearanceMode.auto);
 
       settings.nowProvider = () => DateTime(2026, 12, 13, 6, 0);
       expect(settings.themeMode, ThemeMode.light);

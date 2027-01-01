@@ -10,6 +10,7 @@ import '../features/mood/data/mood_repository.dart';
 import '../features/mood/models/mood_entry_model.dart';
 import '../features/mood/pages/mood_tracker_page.dart';
 import '../features/relaxation/pages/relaxation_page.dart';
+import '../services/api_service.dart';
 import '../widgets/curhatin_bottom_nav.dart';
 import 'profile.dart';
 
@@ -81,8 +82,18 @@ class _DashboardPageState extends State<DashboardPage> {
         Color(0xFFDCFF7A), Color(0xFF3E9E00)), // Hijau Stabilo
   ];
 
-  void _open(Widget page) {
-    Navigator.push(context, MaterialPageRoute(builder: (_) => page));
+  Future<void> _open(Widget page) async {
+    await Navigator.push(context, MaterialPageRoute(builder: (_) => page));
+    // Nama pengguna bisa saja baru diubah dari halaman Profil
+    if (mounted) setState(() {});
+  }
+
+  /// Sapaan dengan nama akun yang login, atau tanpa nama bila tanpa akun.
+  String get _greeting {
+    final user = ApiService.currentUser;
+    final name = (user?['name'] ?? user?['nama'] ?? '').toString().trim();
+    if (name.isEmpty) return _settings.tr('Hai !!', 'Hi !!');
+    return _settings.tr('Hai, $name !!', 'Hi, $name !!');
   }
 
   void _showSoon(String feature, {String? customMessage}) {
@@ -320,7 +331,9 @@ class _DashboardPageState extends State<DashboardPage> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                _settings.tr('Hai !!', 'Hi !!'),
+                _greeting,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   color: _navyColor,
                   fontSize: 22,

@@ -14,7 +14,7 @@ class AppSettings extends ChangeNotifier {
   /// Dapat dioverride di unit test untuk menguji jadwal siang/malam deterministik.
   DateTime Function() nowProvider = DateTime.now;
 
-  AppAppearanceMode _appearanceMode = AppAppearanceMode.auto;
+  AppAppearanceMode _appearanceMode = AppAppearanceMode.light;
   AppLanguage _language = AppLanguage.id;
   bool? _lastResolvedDark;
 
@@ -120,7 +120,7 @@ class AppSettings extends ChangeNotifier {
   /// Mengembalikan ke setelan awal (digunakan pada unit/widget test).
   void reset() {
     nowProvider = DateTime.now;
-    _appearanceMode = AppAppearanceMode.auto;
+    _appearanceMode = AppAppearanceMode.light;
     _language = AppLanguage.id;
     _lastResolvedDark = null;
     notifyListeners();

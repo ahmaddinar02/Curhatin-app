@@ -5,6 +5,7 @@ import 'package:curhatin/features/relaxation/pages/relaxation_page.dart';
 import 'package:curhatin/screens/dashboard.dart';
 import 'package:curhatin/screens/profile.dart';
 import 'package:curhatin/widgets/curhatin_bottom_nav.dart';
+import 'package:curhatin/services/api_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -211,6 +212,30 @@ void main() {
         find.byType(CurhatinBottomNav),
       );
       expect(profileNav.activeIndex, equals(2));
+    },
+  );
+
+  testWidgets(
+    'Sapaan Dashboard menampilkan nama akun yang login dan ikut berubah setelah kembali dari Profil',
+    (WidgetTester tester) async {
+      addTearDown(() => ApiService.currentUser = null);
+
+      ApiService.currentUser = null;
+      await tester.pumpWidget(const MaterialApp(home: DashboardPage()));
+      expect(find.text('Hai !!'), findsOneWidget);
+
+      ApiService.currentUser = {'id': 9, 'name': 'Neno', 'role': 'user'};
+      await tester.pumpWidget(
+        MaterialApp(home: DashboardPage(key: UniqueKey())),
+      );
+      expect(find.text('Hai, Neno !!'), findsOneWidget);
+
+      await tester.tap(find.text('Profil'));
+      await tester.pumpAndSettle();
+      ApiService.currentUser = {'id': 9, 'name': 'Neno Baru', 'role': 'user'};
+      await tester.tap(find.text('Beranda'));
+      await tester.pumpAndSettle();
+      expect(find.text('Hai, Neno Baru !!'), findsOneWidget);
     },
   );
 }
